@@ -1,0 +1,2836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Random Commander</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --gold: #c9a84c; --gold-light: #e8cf7e; --gold-dark: #8a6820;
+  --ink: #0d0b07; --parchment: #f5eed8; --parchment-dark: #e8ddbf;
+  --shadow: rgba(0,0,0,0.6);
+}
+body {
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(ellipse at 20% 20%, #1a1408 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 80%, #12100a 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center;
+  padding: clamp(12px, 3vh, 40px) 16px clamp(20px, 4vh, 60px);
+  font-family: 'Crimson Pro', Georgia, serif;
+  color: var(--parchment); overflow-x: hidden;
+}
+body::before, body::after {
+  content: ''; position: fixed; width: 120px; height: 120px;
+  border-color: var(--gold-dark); border-style: solid;
+  opacity: 0.4; pointer-events: none; z-index: 0;
+}
+body::before { top: 20px; left: 20px; border-width: 2px 0 0 2px; }
+body::after  { bottom: 20px; right: 20px; border-width: 0 2px 2px 0; }
+
+header { text-align: center; margin-bottom: clamp(12px, 2.5vh, 36px); position: relative; z-index: 1; }
+.title-ornament { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 8px; }
+.ornament-line { height: 1px; width: 60px; background: linear-gradient(to right, transparent, var(--gold)); }
+.ornament-line.right { background: linear-gradient(to left, transparent, var(--gold)); }
+.ornament-diamond { width: 8px; height: 8px; background: var(--gold); transform: rotate(45deg); flex-shrink: 0; }
+h1 {
+  font-family: 'Cinzel Decorative', serif; font-size: clamp(1.4rem, 4vw, 2.2rem);
+  color: var(--gold-light); text-shadow: 0 0 30px rgba(201,168,76,0.3), 0 2px 8px var(--shadow);
+  letter-spacing: 0.06em; line-height: 1.2;
+}
+.subtitle { font-family: 'Cinzel', serif; font-size: 0.75rem; letter-spacing: 0.25em; color: var(--gold-dark); text-transform: uppercase; margin-top: 6px; }
+
+/* ── Mode tabs ── */
+.mode-tabs {
+  display: flex; gap: 6px; margin-bottom: clamp(10px, 2vh, 22px); position: relative; z-index: 1;
+  background: rgba(0,0,0,0.3); border: 1px solid #2a2010; border-radius: 30px; padding: 4px;
+}
+.mode-tab {
+  font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--gold-dark); background: none; border: none; border-radius: 24px;
+  padding: 7px 18px; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.mode-tab.active { background: linear-gradient(160deg, var(--gold-light), var(--gold), var(--gold-dark)); color: var(--ink); font-weight: 700; }
+.mode-tab:not(.active):hover { color: var(--gold); }
+
+/* ── Versus player count ── */
+.versus-controls {
+  display: none; align-items: center; gap: 12px; margin-bottom: clamp(10px, 2vh, 20px);
+  font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.15em; color: var(--gold-dark);
+  text-transform: uppercase; position: relative; z-index: 1;
+}
+.versus-controls.visible { display: flex; }
+.player-count-btns { display: flex; gap: 4px; }
+.pcount-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid #3a3020;
+  background: rgba(0,0,0,0.4); color: var(--gold-dark); font-family: 'Cinzel', serif;
+  font-size: 0.75rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+}
+.pcount-btn.active { background: linear-gradient(160deg, var(--gold-light), var(--gold), var(--gold-dark)); color: var(--ink); border-color: var(--gold); font-weight: 700; }
+.pcount-btn:not(.active):hover { border-color: var(--gold-dark); color: var(--gold); }
+
+/* ── Filters ── */
+.filter-bar {
+  margin-bottom: clamp(10px, 2vh, 22px); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  position: relative; z-index: 500;
+}
+.filter-select {
+  font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--gold-dark); background: rgba(0,0,0,0.4); border: 1px solid #3a3020; border-radius: 20px;
+  padding: 0 26px 0 13px; outline: none; cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a6820'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+  transition: border-color 0.2s, color 0.2s; max-width: 200px;
+  height: 32px;
+}
+.filter-select:hover, .filter-select:focus { border-color: var(--gold-dark); color: var(--gold); }
+
+/* ── Custom color picker ── */
+.color-picker-wrap { position: relative; z-index: 500; }
+.color-picker-label {
+  font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--gold-dark); background: rgba(0,0,0,0.4); border: 1px solid #3a3020; border-radius: 20px;
+  padding: 0 28px 0 13px; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+  display: flex; align-items: center; gap: 6px; white-space: nowrap; user-select: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a6820'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+  height: 32px; /* match select height exactly */
+}
+.color-picker-label:hover { border-color: var(--gold-dark); color: var(--gold); }
+.color-picker-label .cdot { width: 9px; height: 9px; flex-shrink: 0; }
+.color-picker-dropdown {
+  display: none; position: fixed;
+  background: #1a1508; border: 1px solid #3a3020; border-radius: 14px;
+  padding: 12px 14px; min-width: 340px; max-width: 90vw;
+  max-height: 70vh; overflow-y: auto;
+  z-index: 9999;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.9), 0 0 20px rgba(201,168,76,0.1);
+  animation: fadeIn 0.15s ease;
+}
+.color-picker-wrap.open .color-picker-dropdown { display: block; }
+.cp-section-label {
+  font-family: 'Cinzel', serif; font-size: 0.52rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--gold-dark); margin: 10px 0 5px; opacity: 0.7;
+}
+.cp-section-label:first-child { margin-top: 0; }
+.cp-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.cp-opt {
+  display: flex; align-items: center; gap: 5px;
+  background: rgba(255,255,255,0.03); border: 1px solid #2a2010; border-radius: 20px;
+  padding: 4px 10px; cursor: pointer; transition: all 0.15s;
+  font-family: 'Cinzel', serif; font-size: 0.52rem; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--parchment-dark); white-space: nowrap;
+}
+.cp-opt:hover { border-color: var(--gold-dark); background: rgba(201,168,76,0.08); color: var(--gold); }
+.cp-opt.selected { border-color: var(--gold); background: rgba(201,168,76,0.14); color: var(--gold-light); }
+.cp-dots { display: flex; gap: 2px; align-items: center; }
+.cp-dots .cdot { width: 9px; height: 9px; }
+.stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1100px; }
+.partner-label { font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-dark); margin-bottom: 8px; display: none; }
+.partner-label.visible { display: block; }
+
+/* Versus player labels */
+.versus-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  width: 100%;
+}
+.versus-grid.players-1 { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
+.versus-grid.players-2 { grid-template-columns: repeat(2, 1fr); max-width: 860px; margin: 0 auto; }
+.versus-grid.players-4 { grid-template-columns: repeat(4, 1fr); }
+.versus-player { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.versus-player-label { font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-dark); }
+.versus-player .card-frame { max-width: 100%; min-width: 0 !important; width: 100%; flex: none; }
+/* Scale font sizes down slightly for smaller versus cards */
+.versus-player .card-name { font-size: clamp(0.7rem, 1.5vw, 1.05rem); }
+.versus-player .pill { font-size: clamp(0.48rem, 0.9vw, 0.6rem); }
+.versus-player .info-panel { padding: clamp(6px, 1vh, 18px) clamp(6px, 1vw, 14px) 4px; }
+.versus-pair-row { display: flex; gap: 8px; width: 100%; }
+
+.cards-row { display: flex; gap: 16px; justify-content: center; width: 100%; flex-wrap: wrap; }
+
+/* ── Card frame — max width driven by viewport height so roll btn stays visible ── */
+.card-frame {
+  flex: 1;
+  min-width: min(240px, 90vw);
+  max-width: clamp(220px, calc((100dvh - 340px) / 1.39), 400px);
+  background: linear-gradient(160deg, #1e1a10, #0d0b07);
+  border: 1px solid var(--gold-dark); border-radius: 18px; padding: 6px;
+  box-shadow: 0 0 0 1px #2a2010, 0 0 40px rgba(201,168,76,0.12), 0 20px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(201,168,76,0.15);
+  position: relative; overflow: hidden;
+}
+.card-frame::before {
+  content: ''; position: absolute; inset: 0; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(201,168,76,0.06) 0%, transparent 50%); pointer-events: none;
+}
+
+/* Favorite button */
+.fav-btn {
+  background: none; border: 1px solid #3a3020; color: #5a5040;
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; transition: all 0.2s; flex-shrink: 0;
+}
+.fav-btn:hover { border-color: #8b2020; color: #e85a5a; }
+.fav-btn.active { color: #e85a5a; border-color: #8b2020; background: rgba(139,26,26,0.2); }
+
+/* Reroll button */
+.reroll-btn {
+  background: none; border: 1px solid #3a3020; color: var(--gold-dark);
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; transition: all 0.2s; flex-shrink: 0;
+}
+.reroll-btn:hover { border-color: var(--gold-dark); color: var(--gold); }
+.reroll-btn.spinning-small { pointer-events: none; animation: spinSmall 0.6s linear infinite; }
+@keyframes spinSmall { to { transform: rotate(360deg); } }
+
+/* Card action row (reroll + fav, sits below card image) */
+.card-actions {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 6px; padding: 8px 8px 0;
+}
+
+/* Share button */
+.share-btn {
+  background: none; border: 1px solid #3a3020; color: var(--gold-dark);
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; transition: all 0.2s; flex-shrink: 0;
+}
+.share-btn:hover { border-color: var(--gold-dark); color: var(--gold); }
+.share-btn.copied { border-color: #3a7a3a; color: #7abf7a; }
+/* Pill variant for versus player share */
+.share-pill {
+  width: auto; height: auto; border-radius: 20px;
+  padding: 5px 14px; margin-top: 6px;
+  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase;
+}
+
+/* Shared card overlay */
+.shared-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0,0,0,0.88); backdrop-filter: blur(8px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.shared-overlay.visible { display: flex; }
+.shared-modal {
+  background: linear-gradient(160deg, #1e1a10, #0d0b07);
+  border: 1px solid var(--gold-dark); border-radius: 20px;
+  padding: 28px 28px 22px; max-width: 800px; width: 100%;
+  box-shadow: 0 0 0 1px #2a2010, 0 30px 80px rgba(0,0,0,0.9);
+  text-align: center; position: relative;
+}
+.shared-modal-title {
+  font-family: 'Cinzel Decorative', serif; font-size: 1rem;
+  color: var(--gold-light); margin-bottom: 4px; letter-spacing: 0.06em;
+}
+.shared-modal-sub {
+  font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--gold-dark); margin-bottom: 20px;
+}
+.shared-cards-row {
+  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;
+}
+.shared-card-wrap { flex: 1; min-width: 180px; max-width: 280px; }
+.shared-card-wrap img { width: 100%; border-radius: 12px; display: block; box-shadow: 0 8px 30px rgba(0,0,0,0.7); }
+.shared-card-name {
+  font-family: 'Cinzel', serif; font-size: 0.75rem; color: var(--gold-light);
+  margin-top: 8px; line-height: 1.3;
+}
+.shared-close {
+  font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+  background: none; border: 1px solid #3a3020; color: var(--gold-dark);
+  padding: 8px 24px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+}
+.shared-close:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ── Reveal all overlay ── */
+.reveal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9100;
+  background: #0a0806;
+  flex-direction: column;
+  padding: 0; overflow: hidden;
+}
+.reveal-overlay.visible { display: flex; }
+
+.reveal-header {
+  text-align: center; padding: 24px 24px 16px;
+  border-bottom: 1px solid #1e1c10; flex-shrink: 0;
+  background: linear-gradient(180deg, #111008, transparent);
+}
+.reveal-title {
+  font-family: 'Cinzel Decorative', serif; font-size: clamp(1rem, 2.5vw, 1.5rem);
+  color: var(--gold-light); letter-spacing: 0.06em;
+  text-shadow: 0 0 24px rgba(201,168,76,0.3); margin-bottom: 4px;
+}
+.reveal-subtitle {
+  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--gold-dark);
+}
+
+/* Scrollable body */
+.reveal-body {
+  flex: 1; overflow-y: auto; padding: 16px 0 0;
+  display: flex; flex-direction: column;
+}
+
+/* One row per player */
+.reveal-player-row {
+  display: flex; align-items: stretch;
+  border-bottom: 1px solid #1a1810;
+  animation: revealFadeIn 0.3s ease both;
+  min-height: 0;
+}
+@keyframes revealFadeIn {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Left: player name panel */
+.reveal-name-panel {
+  width: 90px; flex-shrink: 0;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 4px; padding: 12px 8px;
+  background: linear-gradient(90deg, #0d0b07, transparent);
+  border-right: 1px solid #1e1c10;
+}
+.reveal-name-num {
+  font-family: 'Cinzel Decorative', serif; font-size: 1.3rem;
+  color: var(--gold-dark); line-height: 1;
+}
+.reveal-name-text {
+  font-family: 'Cinzel', serif; font-size: 0.55rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--gold-light);
+  text-align: center; word-break: break-word; line-height: 1.4;
+}
+.reveal-roll-count {
+  font-family: 'Cinzel', serif; font-size: 0.45rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #3a3020; margin-top: 2px;
+}
+
+/* Right: horizontal scroll of cards */
+.reveal-cards-scroll {
+  flex: 1; overflow-x: auto; display: flex;
+  align-items: center; gap: 10px; padding: 14px 16px;
+  /* Custom scrollbar */
+  scrollbar-width: thin; scrollbar-color: #2a2010 transparent;
+}
+.reveal-cards-scroll::-webkit-scrollbar { height: 4px; }
+.reveal-cards-scroll::-webkit-scrollbar-track { background: transparent; }
+.reveal-cards-scroll::-webkit-scrollbar-thumb { background: #2a2010; border-radius: 2px; }
+
+/* Each roll group (may have 1 or 2 cards for partner) */
+.reveal-roll-group {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; flex-shrink: 0; cursor: default;
+}
+.reveal-roll-group.is-current { }
+.reveal-roll-group.is-past { opacity: 0.45; }
+
+.reveal-roll-tag {
+  font-family: 'Cinzel', serif; font-size: 0.45rem; letter-spacing: 0.15em;
+  text-transform: uppercase; color: #3a3020;
+}
+.reveal-roll-group.is-current .reveal-roll-tag { color: var(--gold); }
+
+.reveal-roll-cards { display: flex; gap: 5px; }
+
+.reveal-roll-card { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.reveal-roll-card img {
+  border-radius: 7px; display: block;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+  transition: transform 0.18s;
+  height: clamp(100px, 18vh, 160px);
+  width: auto;
+}
+.reveal-roll-card img:hover { transform: scale(1.06); }
+.reveal-roll-group.is-past img { filter: saturate(0.4); }
+
+.reveal-roll-card-name {
+  font-family: 'Cinzel', serif; font-size: 0.48rem; letter-spacing: 0.04em;
+  color: var(--gold-light); text-align: center; line-height: 1.3;
+  max-width: 90px;
+}
+.reveal-roll-group.is-past .reveal-roll-card-name { color: #4a4030; }
+
+/* Separator between roll groups */
+.reveal-roll-sep {
+  width: 1px; height: 40px; background: #1e1c10;
+  flex-shrink: 0; align-self: center;
+}
+
+.reveal-footer {
+  padding: 14px 24px; border-top: 1px solid #1e1c10;
+  display: flex; gap: 12px; justify-content: center; flex-shrink: 0;
+  background: linear-gradient(0deg, #111008, transparent);
+}
+.reveal-close-btn {
+  font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+  background: none; border: 1px solid #3a3020; color: var(--gold-dark);
+  padding: 9px 24px; border-radius: 30px; cursor: pointer; transition: all 0.2s;
+}
+.reveal-close-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* Reveal All button */
+.reveal-btn {
+  margin-top: 14px;
+  font-family: 'Cinzel', serif; font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--gold); background: rgba(201,168,76,0.06);
+  border: 1px solid var(--gold-dark); border-radius: 50px;
+  padding: 12px 36px; cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+  box-shadow: 0 2px 12px rgba(201,168,76,0.15);
+}
+.reveal-btn:hover {
+  background: rgba(201,168,76,0.14);
+  box-shadow: 0 4px 20px rgba(201,168,76,0.3);
+  transform: translateY(-1px);
+}
+
+/* Role badge */
+.role-badge {
+  position: absolute; top: 14px; left: 14px; z-index: 10;
+  font-family: 'Cinzel', serif; font-size: 0.55rem; letter-spacing: 0.15em; text-transform: uppercase;
+  background: rgba(0,0,0,0.78); border: 1px solid var(--gold-dark); color: var(--gold);
+  padding: 3px 10px; border-radius: 10px; backdrop-filter: blur(4px); display: none;
+}
+.role-badge.visible { display: block; }
+
+/* ── Flip button ── */
+@keyframes flipPopIn {
+  0%   { opacity: 0; transform: scale(0.4) translateY(12px); }
+  65%  { transform: scale(1.15) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes flipGlow {
+  0%, 100% { box-shadow: 0 4px 16px rgba(0,0,0,0.8), 0 0 12px rgba(201,168,76,0.2); }
+  50%       { box-shadow: 0 4px 20px rgba(0,0,0,0.8), 0 0 36px rgba(201,168,76,0.75), 0 0 10px rgba(232,207,126,0.6); }
+}
+.flip-btn {
+  position: absolute; bottom: 12px; right: 12px; z-index: 10;
+  font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+  background: linear-gradient(160deg, var(--gold-light), var(--gold), var(--gold-dark));
+  border: none; color: var(--ink); padding: 9px 18px; border-radius: 30px; cursor: pointer;
+  display: none; align-items: center; gap: 7px; font-weight: 700;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.flip-btn.visible {
+  display: flex;
+  animation: flipPopIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+             flipGlow 1.8s ease-in-out 0.5s 4;
+}
+.flip-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.7), 0 0 28px rgba(201,168,76,0.5); animation: none; }
+.flip-btn:active { transform: translateY(1px); }
+.flip-icon { display: inline-block; font-size: 1rem; transition: transform 0.5s ease; }
+.flip-btn.flipped .flip-icon { transform: rotate(180deg); }
+.flip-btn.flipped { animation: none; }
+
+/* Card image */
+.card-image-wrap {
+  position: relative; border-radius: 12px; overflow: hidden; background: #1a1408;
+  aspect-ratio: 488/680; display: flex; align-items: center; justify-content: center; perspective: 1000px;
+  cursor: zoom-in;
+}
+.card-faces {
+  width: 100%; height: 100%; position: relative;
+  transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.card-faces.flipped { transform: rotateY(180deg); }
+.card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card-face.back { transform: rotateY(180deg); }
+.card-face img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.5s ease; }
+.card-face img.loading { opacity: 0; }
+
+.skeleton {
+  position: absolute; inset: 0;
+  background: linear-gradient(110deg, #1a1408 30%, #2a2010 50%, #1a1408 70%);
+  background-size: 200% 100%; animation: shimmer 1.6s infinite;
+  border-radius: 12px; display: flex; align-items: center; justify-content: center; z-index: 5;
+}
+.skeleton.hidden { display: none; }
+.skeleton-icon { font-size: 3rem; opacity: 0.2; animation: pulse 2s ease-in-out infinite; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes pulse { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.3; } }
+
+/* Info panel */
+.info-panel { padding: clamp(8px, 1.5vh, 18px) 14px 6px; transition: opacity 0.4s; }
+.info-panel.loading { opacity: 0.3; pointer-events: none; }
+.card-name { font-family: 'Cinzel', serif; font-size: clamp(0.85rem, 1.8vh, 1.05rem); font-weight: 600; color: var(--gold-light); text-align: center; line-height: 1.3; margin-bottom: 4px; min-height: 1.4em; }
+.card-meta { display: flex; justify-content: center; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: clamp(6px, 1.2vh, 10px); }
+.pill { font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.08em; padding: 3px 9px; border-radius: 20px; border: 1px solid; text-transform: uppercase; white-space: nowrap; }
+.pill-type  { color: var(--parchment-dark); border-color: #3a3020; background: rgba(255,255,255,0.04); }
+.pill-mana  { color: var(--gold); border-color: var(--gold-dark); background: rgba(201,168,76,0.08); }
+.pill-stat  { border-color: #3a3020; background: rgba(255,255,255,0.04); color: var(--parchment-dark); }
+.pill-pop   { border-color: #3a5030; background: rgba(50,100,50,0.12); color: #7abf7a; }
+
+.oracle-toggle {
+  background: none; border: 1px solid #3a3020; color: var(--gold-dark);
+  font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.15em; text-transform: uppercase;
+  padding: 5px 13px; border-radius: 20px; cursor: pointer; display: block; margin: 0 auto 10px; transition: all 0.2s;
+}
+.oracle-toggle:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.06); }
+.oracle-box {
+  background: rgba(0,0,0,0.3); border: 1px solid #2a2010; border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; line-height: 1.6;
+  color: var(--parchment-dark); font-style: italic; display: none; white-space: pre-wrap; animation: fadeIn 0.3s ease;
+}
+.oracle-box.visible { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+.links-row { display: flex; gap: 7px; justify-content: center; margin-bottom: 2px; flex-wrap: wrap; }
+.link-btn {
+  font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase;
+  text-decoration: none; padding: 5px 14px; border-radius: 20px; border: 1px solid; transition: all 0.2s; display: inline-block;
+}
+.link-btn-edhrec { color: var(--gold); border-color: var(--gold-dark); background: rgba(201,168,76,0.06); }
+.link-btn-edhrec:hover { background: rgba(201,168,76,0.14); box-shadow: 0 0 16px rgba(201,168,76,0.2); }
+.link-btn-scryfall { color: var(--parchment-dark); border-color: #3a3020; background: rgba(255,255,255,0.03); }
+.link-btn-scryfall:hover { background: rgba(255,255,255,0.07); border-color: #5a5040; }
+
+.color-dots { display: flex; gap: 4px; justify-content: center; margin-bottom: 7px; }
+.cdot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.4); }
+.cdot-W { background: radial-gradient(#fffbe8, #e8d8a0); }
+.cdot-U { background: radial-gradient(#3a7abf, #1a4a7f); }
+.cdot-B { background: radial-gradient(#4a4050, #1a1020); }
+.cdot-R { background: radial-gradient(#c03030, #801010); }
+.cdot-G { background: radial-gradient(#2a7a3a, #14502a); }
+.cdot-C { background: radial-gradient(#c0c0b0, #808070); }
+
+/* ── Roll button ── */
+.roll-btn {
+  margin-top: clamp(12px, 2.5vh, 28px); font-family: 'Cinzel Decorative', serif; font-size: 1rem; letter-spacing: 0.08em;
+  color: var(--ink); background: linear-gradient(160deg, var(--gold-light), var(--gold), var(--gold-dark));
+  border: none; border-radius: 50px; padding: 16px 50px; cursor: pointer;
+  position: relative; overflow: hidden; transition: transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 4px 20px rgba(201,168,76,0.35), 0 1px 0 rgba(255,255,255,0.2) inset; min-width: 220px;
+}
+.roll-btn::before {
+  content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent); transition: left 0.5s;
+}
+.roll-btn:hover::before { left: 150%; }
+.roll-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(201,168,76,0.5), 0 1px 0 rgba(255,255,255,0.2) inset; }
+.roll-btn:active { transform: translateY(1px); }
+.roll-btn.spinning { pointer-events: none; opacity: 0.7; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.spinning .btn-icon { display: inline-block; animation: spin 0.8s linear infinite; }
+
+/* ── Popularity range filter ── */
+.pop-filter-wrap {
+  display: flex; flex-direction: column; gap: 5px;
+  background: rgba(0,0,0,0.4); border: 1px solid #3a3020; border-radius: 16px;
+  padding: 6px 14px 8px; min-width: 200px; cursor: default; transition: border-color 0.2s;
+}
+.pop-filter-wrap:hover { border-color: var(--gold-dark); }
+.pop-filter-wrap.disabled { opacity: 0.45; pointer-events: none; }
+.pop-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.pop-title {
+  font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--gold-dark); white-space: nowrap;
+}
+.pop-checkbox-wrap {
+  display: flex; align-items: center; gap: 5px; cursor: pointer; pointer-events: all;
+}
+.pop-checkbox-wrap input[type=checkbox] { display: none; }
+.pop-toggle {
+  width: 28px; height: 16px; border-radius: 8px; background: #2a2010;
+  border: 1px solid #3a3020; position: relative; transition: background 0.2s, border-color 0.2s;
+  cursor: pointer; flex-shrink: 0;
+}
+.pop-toggle::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #5a5040; transition: transform 0.2s, background 0.2s;
+}
+.pop-checkbox-wrap input:checked ~ .pop-toggle { background: var(--gold-dark); border-color: var(--gold); }
+.pop-checkbox-wrap input:checked ~ .pop-toggle::after { transform: translateX(12px); background: var(--gold-light); }
+
+.pop-range-row { position: relative; height: 20px; margin: 2px 4px 0; }
+.pop-track {
+  position: absolute; top: 50%; left: 0; right: 0; height: 3px;
+  border-radius: 2px; background: #2a2010; transform: translateY(-50%);
+}
+.pop-track-fill {
+  position: absolute; height: 3px; top: 50%; transform: translateY(-50%);
+  background: linear-gradient(to right, var(--gold-light), var(--gold));
+  border-radius: 2px; pointer-events: none;
+}
+.pop-range {
+  position: absolute; inset: 0; width: 100%;
+  -webkit-appearance: none; appearance: none;
+  background: transparent; pointer-events: none; height: 20px;
+}
+.pop-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; pointer-events: all;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: linear-gradient(160deg, var(--gold-light), var(--gold));
+  border: 2px solid var(--ink); cursor: grab;
+  box-shadow: 0 0 6px rgba(201,168,76,0.5);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.pop-range::-webkit-slider-thumb:hover { transform: scale(1.2); box-shadow: 0 0 14px rgba(201,168,76,0.8); }
+.pop-range::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%; pointer-events: all;
+  background: linear-gradient(160deg, var(--gold-light), var(--gold));
+  border: 2px solid var(--ink); cursor: grab;
+}
+.pop-values {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: 'Cinzel', serif; font-size: 0.55rem; letter-spacing: 0.06em;
+  color: var(--gold-dark);
+}
+.pop-values span { background: rgba(0,0,0,0.4); border: 1px solid #3a3020; border-radius: 6px; padding: 1px 6px; }
+
+.pop-manual {
+  display: flex; align-items: center; gap: 4px; margin-top: 2px;
+}
+.pop-manual-label {
+  font-family: 'Cinzel', serif; font-size: 0.55rem; color: var(--gold-dark);
+}
+.pop-manual-sep {
+  font-family: 'Cinzel', serif; font-size: 0.6rem; color: #4a4030; padding: 0 2px;
+}
+.pop-num {
+  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.04em;
+  color: var(--gold); background: rgba(0,0,0,0.4); border: 1px solid #3a3020;
+  border-radius: 8px; padding: 2px 6px; width: 54px; outline: none;
+  -moz-appearance: textfield; text-align: center; transition: border-color 0.2s;
+}
+.pop-num::-webkit-inner-spin-button,
+.pop-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pop-num:focus { border-color: var(--gold-dark); }
+
+/* ── History ── */
+.history-section { margin-top: 52px; width: 100%; max-width: 1100px; position: relative; z-index: 1; display: none; }
+.history-section.visible { display: block; }
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #2a2010; }
+.section-title { font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold-dark); display: flex; align-items: center; gap: 10px; }
+.section-title::before { content: ''; display: inline-block; width: 28px; height: 1px; background: var(--gold-dark); }
+.icon-btn { font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.15em; text-transform: uppercase; background: none; border: 1px solid #3a3020; color: #5a5040; padding: 4px 12px; border-radius: 20px; cursor: pointer; transition: all 0.2s; }
+.icon-btn:hover { border-color: #7a2020; color: #b04040; }
+
+/* ── Editable player name ── */
+.versus-player-name-wrap {
+  display: flex; align-items: center; gap: 5px; cursor: text;
+  padding: 2px 6px; border-radius: 8px; border: 1px solid transparent;
+  transition: border-color 0.2s; min-width: 0; max-width: 100%;
+}
+.versus-player-name-wrap:hover { border-color: #3a3020; }
+.versus-player-name-wrap.editing { border-color: var(--gold-dark); background: rgba(0,0,0,0.3); }
+.versus-player-name {
+  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--gold-dark);
+  background: none; border: none; outline: none; cursor: text;
+  width: 100%; min-width: 60px; text-align: center;
+  padding: 0;
+}
+.versus-player-name:focus { color: var(--gold); }
+.versus-player-edit-icon {
+  font-size: 0.55rem; color: #3a3020; flex-shrink: 0; transition: color 0.2s;
+  pointer-events: none;
+}
+.versus-player-name-wrap:hover .versus-player-edit-icon { color: var(--gold-dark); }
+
+/* ── Versus history ── */
+.versus-history-section {
+  margin-top: 40px; width: 100%; max-width: 1100px;
+  position: relative; z-index: 1; display: none;
+}
+.versus-history-section.visible { display: block; }
+.versus-history-players { display: flex; flex-direction: column; gap: 20px; }
+.versus-player-history { }
+.versus-player-history-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #2a2010;
+}
+.versus-player-history-name {
+  font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--gold-dark);
+  display: flex; align-items: center; gap: 8px;
+}
+.versus-player-history-name::before {
+  content: ''; display: inline-block; width: 20px; height: 1px; background: var(--gold-dark);
+}
+
+.history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.history-item {
+  cursor: pointer; position: relative; border-radius: 10px; overflow: hidden;
+  border: 1px solid #2a2010; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  background: #1a1408; animation: historyPop 0.3s ease;
+}
+.history-item:hover { border-color: var(--gold-dark); transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.5), 0 0 15px rgba(201,168,76,0.1); }
+@keyframes historyPop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+.history-item img { width: 100%; display: block; aspect-ratio: 488/680; object-fit: cover; }
+.history-item-label { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, transparent 100%); padding: 22px 5px 5px; font-family: 'Cinzel', serif; font-size: 0.5rem; letter-spacing: 0.04em; color: var(--gold-light); text-align: center; line-height: 1.3; }
+.history-pair-dot { position: absolute; top: 6px; right: 6px; background: var(--gold-dark); color: var(--ink); width: 16px; height: 16px; border-radius: 50%; font-family: 'Cinzel', serif; font-size: 0.55rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.history-fav-dot { position: absolute; top: 6px; left: 6px; font-size: 0.8rem; }
+
+/* ── Favorites section ── */
+.favorites-section { margin-top: 40px; width: 100%; max-width: 1100px; position: relative; z-index: 1; display: none; }
+.favorites-section.visible { display: block; }
+
+footer { margin-top: 50px; text-align: center; font-size: 0.75rem; color: #4a4030; line-height: 1.7; position: relative; z-index: 1; max-width: 400px; }
+footer a { color: #6a6050; text-decoration: underline; }
+footer a:hover { color: var(--gold-dark); }
+.footer-divider { width: 40px; height: 1px; background: #3a3020; margin: 12px auto; }
+
+/* ── Improved history item hover ── */
+.history-item { cursor: zoom-in !important; }
+.history-item:hover { border-color: var(--gold) !important; transform: translateY(-5px) scale(1.04) !important; box-shadow: 0 12px 32px rgba(0,0,0,0.7), 0 0 24px rgba(201,168,76,0.25) !important; }
+.history-item img { transition: filter 0.2s; }
+.history-item:hover img { filter: brightness(1.08); }
+
+/* ── Card lightbox ── */
+.card-lightbox-overlay {
+  display: none; position: fixed; inset: 0; z-index: 10000;
+  background: rgba(0,0,0,0.92); backdrop-filter: blur(12px);
+  align-items: center; justify-content: center; padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+.card-lightbox-overlay.visible { display: flex; }
+
+.card-lightbox-modal {
+  background: linear-gradient(160deg, #1e1a10, #0d0b07);
+  border: 1px solid var(--gold-dark); border-radius: 22px;
+  box-shadow: 0 0 0 1px #2a2010, 0 40px 100px rgba(0,0,0,0.95), 0 0 60px rgba(201,168,76,0.08);
+  max-width: 1100px; width: 100%; max-height: 94vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  position: relative;
+  animation: lightboxPop 0.25s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+@keyframes lightboxPop {
+  from { opacity: 0; transform: scale(0.92) translateY(16px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.lightbox-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; flex-shrink: 0;
+  border-bottom: 1px solid #1e1c10;
+}
+.lightbox-player-tag {
+  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--gold-dark);
+  background: rgba(0,0,0,0.4); border: 1px solid #2a2010;
+  border-radius: 20px; padding: 4px 14px;
+}
+.lightbox-close {
+  background: none; border: 1px solid #3a3020; color: #5a5040;
+  width: 32px; height: 32px; border-radius: 50%; font-size: 1rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.lightbox-close:hover { border-color: #8b2020; color: #e85a5a; }
+
+/* Main body: for 1 card = row layout (image|info), for 2 = column (images on top, infos below) */
+.lightbox-body {
+  flex: 1; overflow-y: auto; padding: 0;
+  display: flex; flex-direction: column;
+  scrollbar-width: thin; scrollbar-color: #2a2010 transparent;
+  min-height: 0;
+}
+.lightbox-body::-webkit-scrollbar { width: 4px; }
+.lightbox-body::-webkit-scrollbar-thumb { background: #2a2010; border-radius: 2px; }
+
+/* Single-card layout: image left, info right */
+.lightbox-single {
+  display: flex; flex-direction: row; height: 100%; min-height: 0;
+}
+.lightbox-single-img-col {
+  flex-shrink: 0; padding: 20px 10px 20px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  /* Width = natural card aspect ratio filling available height */
+  width: clamp(240px, calc((94vh - 120px) * (488/680)), 480px);
+}
+.lightbox-single-info-col {
+  flex: 1; overflow-y: auto; padding: 20px 20px 20px 10px;
+  display: flex; flex-direction: column; gap: 12px;
+  scrollbar-width: thin; scrollbar-color: #2a2010 transparent;
+  min-width: 0;
+}
+.lightbox-single-info-col::-webkit-scrollbar { width: 4px; }
+.lightbox-single-info-col::-webkit-scrollbar-thumb { background: #2a2010; border-radius: 2px; }
+
+/* Partner layout: images on top, infos below */
+.lightbox-pair {
+  display: flex; flex-direction: column;
+  padding: 16px;
+}
+.lightbox-pair-images {
+  display: flex; gap: 14px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap;
+}
+.lightbox-pair-infos {
+  display: flex; gap: 14px; flex-wrap: wrap;
+}
+
+/* Card image wrapper — fills column */
+.lightbox-card-img-wrap {
+  width: 100%; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.8), 0 0 20px rgba(201,168,76,0.12);
+  aspect-ratio: 488/680; background: #1a1408;
+  transition: box-shadow 0.2s;
+  position: relative; perspective: 1000px;
+}
+.lightbox-card-img-wrap:hover { box-shadow: 0 12px 60px rgba(0,0,0,0.9), 0 0 40px rgba(201,168,76,0.22); }
+/* Pair cards are smaller */
+.lightbox-pair-img-slot { flex: 1; min-width: 160px; max-width: 280px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+.lightbox-faces {
+  width: 100%; height: 100%;
+  transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+.lightbox-faces.flipped { transform: rotateY(180deg); }
+.lightbox-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lightbox-face.back { transform: rotateY(180deg); }
+.lightbox-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.lightbox-card-badge {
+  font-family: 'Cinzel', serif; font-size: 0.55rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--gold); background: rgba(0,0,0,0.6);
+  border: 1px solid var(--gold-dark); border-radius: 20px; padding: 3px 12px;
+  text-align: center;
+}
+.lightbox-flip-btn {
+  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase;
+  background: linear-gradient(160deg, var(--gold-light), var(--gold), var(--gold-dark));
+  border: none; color: var(--ink); padding: 7px 18px; border-radius: 20px;
+  cursor: pointer; font-weight: 700; display: none; transition: transform 0.15s;
+}
+.lightbox-flip-btn.visible { display: block; }
+.lightbox-flip-btn:hover { transform: translateY(-1px); }
+
+/* Info block (right column or below) */
+.lightbox-info-block {
+  flex: 1; min-width: 200px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.lightbox-info-block.bordered {
+  background: rgba(0,0,0,0.25); border: 1px solid #2a2010; border-radius: 14px;
+  padding: 14px 16px;
+}
+.lightbox-card-name {
+  font-family: 'Cinzel', serif; font-size: clamp(1rem, 2.2vw, 1.4rem);
+  font-weight: 600; color: var(--gold-light); line-height: 1.3;
+}
+.lightbox-oracle {
+  font-size: 0.9rem; line-height: 1.7; color: var(--parchment-dark);
+  font-style: italic; white-space: pre-wrap;
+  background: rgba(0,0,0,0.3); border: 1px solid #2a2010;
+  border-radius: 10px; padding: 12px 14px;
+}
+.lightbox-oracle-toggle {
+  background: none; border: 1px solid #3a3020; color: var(--gold-dark);
+  font-family: 'Cinzel', serif; font-size: 0.56rem; letter-spacing: 0.14em;
+  text-transform: uppercase; padding: 5px 14px; border-radius: 20px;
+  cursor: pointer; transition: all 0.2s; align-self: flex-start;
+}
+.lightbox-oracle-toggle:hover { border-color: var(--gold); color: var(--gold); }
+.lightbox-divider { width: 100%; height: 1px; background: #2a2010; }
+
+/* Footer with action buttons */
+.lightbox-footer {
+  display: flex; gap: 10px; justify-content: center;
+  padding: 12px 18px 16px; flex-shrink: 0;
+  border-top: 1px solid #1e1c10; flex-wrap: wrap;
+}
+.lightbox-btn {
+  font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.14em;
+  text-transform: uppercase; padding: 9px 22px; border-radius: 30px;
+  cursor: pointer; transition: all 0.2s; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.lightbox-btn-gold {
+  background: linear-gradient(160deg, var(--gold-light), var(--gold), var(--gold-dark));
+  border: none; color: var(--ink); font-weight: 700;
+}
+.lightbox-btn-gold:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(201,168,76,0.4); }
+.lightbox-btn-outline {
+  background: none; border: 1px solid #3a3020; color: var(--gold-dark);
+}
+.lightbox-btn-outline:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.05); }
+.lightbox-btn-close {
+  background: none; border: 1px solid #3a3020; color: #5a5040;
+}
+.lightbox-btn-close:hover { border-color: var(--gold-dark); color: var(--gold-dark); }
+
+/* Reveal overlay card hover improvement */
+.reveal-roll-card img { cursor: zoom-in; }
+.reveal-roll-card img:hover { transform: scale(1.1) !important; box-shadow: 0 8px 30px rgba(0,0,0,0.8), 0 0 20px rgba(201,168,76,0.3) !important; }
+
+/* ── Export modal ── */
+.export-overlay {
+  display: none; position: fixed; inset: 0; z-index: 10100;
+  background: rgba(0,0,0,0.92); backdrop-filter: blur(12px);
+  align-items: center; justify-content: center; padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+.export-overlay.visible { display: flex; }
+.export-modal {
+  background: linear-gradient(160deg, #1e1a10, #0d0b07);
+  border: 1px solid var(--gold-dark); border-radius: 22px;
+  box-shadow: 0 0 0 1px #2a2010, 0 40px 100px rgba(0,0,0,0.95);
+  max-width: 700px; width: 100%; max-height: 92vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  animation: lightboxPop 0.25s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.export-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid #1e1c10; flex-shrink: 0;
+}
+.export-title {
+  font-family: 'Cinzel Decorative', serif; font-size: 0.95rem;
+  color: var(--gold-light); letter-spacing: 0.06em;
+}
+.export-body {
+  flex: 1; overflow-y: auto; padding: 18px 20px;
+  scrollbar-width: thin; scrollbar-color: #2a2010 transparent;
+}
+.export-body::-webkit-scrollbar { width: 4px; }
+.export-body::-webkit-scrollbar-thumb { background: #2a2010; border-radius: 2px; }
+.export-player-block {
+  margin-bottom: 22px; padding-bottom: 22px;
+  border-bottom: 1px solid #2a2010;
+}
+.export-player-block:last-child { border-bottom: none; margin-bottom: 0; }
+.export-player-name {
+  font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--gold); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.export-player-name::before { content:''; display:inline-block; width:24px; height:1px; background:var(--gold); }
+.export-roll-list { display: flex; flex-direction: column; gap: 6px; }
+.export-roll-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 12px; border-radius: 10px;
+  background: rgba(0,0,0,0.25); border: 1px solid #2a2010;
+  transition: border-color 0.2s;
+}
+.export-roll-item.current {
+  background: rgba(201,168,76,0.08); border-color: var(--gold-dark);
+}
+.export-roll-img { width: 36px; height: auto; border-radius: 4px; flex-shrink: 0; }
+.export-roll-info { flex: 1; min-width: 0; }
+.export-roll-name {
+  font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.04em;
+  color: var(--parchment); line-height: 1.3;
+}
+.export-roll-item.current .export-roll-name { color: var(--gold-light); }
+.export-roll-sublabel {
+  font-family: 'Cinzel', serif; font-size: 0.5rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: #5a5040; margin-top: 2px;
+}
+.export-roll-item.current .export-roll-sublabel { color: var(--gold-dark); }
+.export-roll-badge {
+  font-family: 'Cinzel', serif; font-size: 0.48rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--gold-dark); background: rgba(0,0,0,0.4);
+  border: 1px solid #3a3020; border-radius: 20px; padding: 2px 8px; white-space: nowrap;
+}
+.export-roll-item.current .export-roll-badge { color: var(--gold); border-color: var(--gold-dark); }
+.export-footer {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  padding: 14px 20px 18px; border-top: 1px solid #1e1c10; flex-shrink: 0;
+}
+/* Print styles */
+@media print {
+  body > *:not(#printTarget) { display: none !important; }
+  #printTarget {
+    display: block !important; position: static;
+    background: white; color: black; padding: 20px;
+    font-family: Georgia, serif;
+  }
+  .print-player { margin-bottom: 28px; page-break-inside: avoid; }
+  .print-player-name { font-size: 1.1rem; font-weight: bold; border-bottom: 2px solid #ccc; padding-bottom: 4px; margin-bottom: 10px; }
+  .print-roll { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; padding: 6px; }
+  .print-roll.current { background: #f9f3e0; border: 1px solid #c9a84c; border-radius: 6px; }
+  .print-roll-img { width: 40px; border-radius: 4px; }
+  .print-roll-name { font-size: 0.9rem; }
+  .print-roll-label { font-size: 0.65rem; color: #666; text-transform: uppercase; letter-spacing: 0.08em; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-ornament">
+    <div class="ornament-line"></div><div class="ornament-diamond"></div>
+    <h1>Random Commander</h1>
+    <div class="ornament-diamond"></div><div class="ornament-line right"></div>
+  </div>
+  <p class="subtitle">Your destiny awaits</p>
+</header>
+
+<!-- Mode tabs -->
+<div class="mode-tabs">
+  <button class="mode-tab active" onclick="setMode('normal')">Normal</button>
+  <button class="mode-tab" onclick="setMode('versus')">Versus</button>
+  <button class="mode-tab" onclick="setMode('favorites')">Favorites ♥</button>
+</div>
+
+<!-- Versus player count -->
+<div class="versus-controls" id="versusControls">
+  <span>Players:</span>
+  <div class="player-count-btns" id="playerCountBtns">
+    <button class="pcount-btn" onclick="setPlayerCount(2)">2</button>
+    <button class="pcount-btn active" onclick="setPlayerCount(3)">3</button>
+    <button class="pcount-btn" onclick="setPlayerCount(4)">4</button>
+    <button class="pcount-btn" onclick="setPlayerCount(5)">5</button>
+    <button class="pcount-btn" onclick="setPlayerCount(6)">6</button>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar" id="filterBar">
+
+  <!-- Custom color identity picker -->
+  <div class="color-picker-wrap" id="colorPickerWrap">
+    <div class="color-picker-label" id="colorPickerLabel">Any Color</div>
+    <div class="color-picker-dropdown" id="colorPickerDropdown">
+      <div class="cp-section-label">Colorless / Any</div>
+      <div class="cp-row">
+        <button class="cp-opt" data-value="" onclick="pickColor(this)"><span class="cp-dots"></span><span class="cp-name">Any</span></button>
+      </div>
+      <div class="cp-section-label">Mono</div>
+      <div class="cp-row">
+        <button class="cp-opt" data-value="W" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span></span><span class="cp-name">White</span></button>
+        <button class="cp-opt" data-value="U" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-U"></span></span><span class="cp-name">Blue</span></button>
+        <button class="cp-opt" data-value="B" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-B"></span></span><span class="cp-name">Black</span></button>
+        <button class="cp-opt" data-value="R" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-R"></span></span><span class="cp-name">Red</span></button>
+        <button class="cp-opt" data-value="G" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-G"></span></span><span class="cp-name">Green</span></button>
+      </div>
+      <div class="cp-section-label">Guilds (2-color)</div>
+      <div class="cp-row">
+        <button class="cp-opt" data-value="WU" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span></span><span class="cp-name">Azorius</span></button>
+        <button class="cp-opt" data-value="WB" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-B"></span></span><span class="cp-name">Orzhov</span></button>
+        <button class="cp-opt" data-value="UB" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span></span><span class="cp-name">Dimir</span></button>
+        <button class="cp-opt" data-value="UR" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-U"></span><span class="cdot cdot-R"></span></span><span class="cp-name">Izzet</span></button>
+        <button class="cp-opt" data-value="BR" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span></span><span class="cp-name">Rakdos</span></button>
+        <button class="cp-opt" data-value="BG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-B"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Golgari</span></button>
+        <button class="cp-opt" data-value="RG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-R"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Gruul</span></button>
+        <button class="cp-opt" data-value="RW" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-R"></span><span class="cdot cdot-W"></span></span><span class="cp-name">Boros</span></button>
+        <button class="cp-opt" data-value="GW" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-G"></span><span class="cdot cdot-W"></span></span><span class="cp-name">Selesnya</span></button>
+        <button class="cp-opt" data-value="GU" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-G"></span><span class="cdot cdot-U"></span></span><span class="cp-name">Simic</span></button>
+      </div>
+      <div class="cp-section-label">Shards &amp; Wedges (3-color)</div>
+      <div class="cp-row">
+        <button class="cp-opt" data-value="WUB" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span></span><span class="cp-name">Esper</span></button>
+        <button class="cp-opt" data-value="UBR" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span></span><span class="cp-name">Grixis</span></button>
+        <button class="cp-opt" data-value="BRG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Jund</span></button>
+        <button class="cp-opt" data-value="RGW" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-R"></span><span class="cdot cdot-G"></span><span class="cdot cdot-W"></span></span><span class="cp-name">Naya</span></button>
+        <button class="cp-opt" data-value="GWU" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-G"></span><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span></span><span class="cp-name">Bant</span></button>
+        <button class="cp-opt" data-value="WBR" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span></span><span class="cp-name">Mardu</span></button>
+        <button class="cp-opt" data-value="GUR" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-G"></span><span class="cdot cdot-U"></span><span class="cdot cdot-R"></span></span><span class="cp-name">Temur</span></button>
+        <button class="cp-opt" data-value="WBG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-B"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Abzan</span></button>
+        <button class="cp-opt" data-value="UBG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Sultai</span></button>
+        <button class="cp-opt" data-value="WUR" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span><span class="cdot cdot-R"></span></span><span class="cp-name">Jeskai</span></button>
+      </div>
+      <div class="cp-section-label">4-Color (Nephilim)</div>
+      <div class="cp-row">
+        <button class="cp-opt" data-value="WUBR" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span></span><span class="cp-name">Non-Green</span></button>
+        <button class="cp-opt" data-value="WUBG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Non-Red</span></button>
+        <button class="cp-opt" data-value="WURG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span><span class="cdot cdot-R"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Non-Black</span></button>
+        <button class="cp-opt" data-value="WBRG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Non-Blue</span></button>
+        <button class="cp-opt" data-value="UBRG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span><span class="cdot cdot-G"></span></span><span class="cp-name">Non-White</span></button>
+      </div>
+      <div class="cp-section-label">5-Color</div>
+      <div class="cp-row">
+        <button class="cp-opt" data-value="WUBRG" onclick="pickColor(this)"><span class="cp-dots"><span class="cdot cdot-W"></span><span class="cdot cdot-U"></span><span class="cdot cdot-B"></span><span class="cdot cdot-R"></span><span class="cdot cdot-G"></span></span><span class="cp-name">5-Color</span></button>
+      </div>
+    </div>
+  </div>
+  <!-- Hidden value holder -->
+  <input type="hidden" id="colorFilter" value="">
+
+  <select class="filter-select" id="partnerFilter">
+    <option value="">All Commanders</option>
+    <option value="partner">Partner (random pair)</option>
+    <option value="no-partner">No Partner</option>
+  </select>
+
+  <select class="filter-select" id="cmcFilter">
+    <option value="">Any Mana Value</option>
+    <option value="1">1 Mana</option><option value="2">2 Mana</option>
+    <option value="3">3 Mana</option><option value="4">4 Mana</option>
+    <option value="5">5 Mana</option><option value="6">6 Mana</option>
+    <option value="7">7 Mana</option><option value="8+">8+ Mana</option>
+  </select>
+
+  <select class="filter-select" id="setFilter">
+    <option value="">Any Set / Era</option>
+    <optgroup label="── Eras ──">
+      <option value="e:cmd OR e:c13 OR e:c14 OR e:c15 OR e:c16 OR e:c17 OR e:c18 OR e:c19 OR e:c20 OR e:c21">Commander Precons (2011–2021)</option>
+      <option value="date>=2022-01-01">2022 and newer</option>
+      <option value="date>=2020-01-01 date<=2021-12-31">2020–2021</option>
+      <option value="date>=2015-01-01 date<=2019-12-31">2015–2019</option>
+      <option value="date<=2014-12-31">Before 2015 (OG Legends)</option>
+    </optgroup>
+    <optgroup label="── Recent Sets ──">
+      <option value="e:dsk">Duskmourn</option>
+      <option value="e:blb">Bloomburrow</option>
+      <option value="e:otj OR e:otp OR e:big">Outlaws of Thunder Junction</option>
+      <option value="e:mkm">Murders at Karlov Manor</option>
+      <option value="e:lci">Lost Caverns of Ixalan</option>
+      <option value="e:woe OR e:woc">Wilds of Eldraine</option>
+      <option value="e:mom OR e:moc OR e:mat">March of the Machine</option>
+      <option value="e:one OR e:onc OR e:otp">Phyrexia: All Will Be One</option>
+      <option value="e:bro OR e:broc">The Brothers' War</option>
+      <option value="e:dmu OR e:dmc">Dominaria United</option>
+      <option value="e:clb">Commander Legends: Battle for Baldur's Gate</option>
+      <option value="e:nec OR e:snc">Streets of New Capenna</option>
+      <option value="e:neo OR e:nec">Kamigawa: Neon Dynasty</option>
+      <option value="e:vow OR e:voc">Innistrad: Crimson Vow</option>
+      <option value="e:mid OR e:mic">Innistrad: Midnight Hunt</option>
+      <option value="e:afc OR e:afr">Forgotten Realms</option>
+      <option value="e:c21">Commander 2021</option>
+      <option value="e:khm OR e:khc">Kaldheim</option>
+      <option value="e:znr OR e:znc">Zendikar Rising</option>
+    </optgroup>
+    <optgroup label="── Universes Beyond ──">
+      <option value="e:who">Doctor Who</option>
+      <option value="e:ltc OR e:ltr">Lord of the Rings</option>
+      <option value="e:acr">Assassin's Creed</option>
+      <option value="e:spg OR set:pip">Fallout</option>
+    </optgroup>
+  </select>
+
+  <!-- Popularity range filter -->
+  <div class="pop-filter-wrap disabled" id="popWrap">
+    <div class="pop-header">
+      <span class="pop-title">★ Commander Rank</span>
+      <label class="pop-checkbox-wrap" onclick="event.stopPropagation()">
+        <input type="checkbox" id="popEnabled" onchange="updatePopFilter()">
+        <span class="pop-toggle"></span>
+      </label>
+    </div>
+    <div class="pop-range-row">
+      <div class="pop-track"></div>
+      <div class="pop-track-fill" id="popTrackFill"></div>
+      <input type="range" class="pop-range" id="popMin" min="1" max="3500" step="1" value="1" oninput="syncPopInputs('min')">
+      <input type="range" class="pop-range" id="popMax" min="1" max="3500" step="1" value="3500" oninput="syncPopInputs('max')">
+    </div>
+    <div class="pop-manual">
+      <span class="pop-manual-label">#</span>
+      <input type="number" class="pop-num" id="popMinNum" min="1" max="3500" value="1" oninput="syncPopNumbers('min')">
+      <span class="pop-manual-sep">–</span>
+      <span class="pop-manual-label">#</span>
+      <input type="number" class="pop-num" id="popMaxNum" min="1" max="3500" value="3500" oninput="syncPopNumbers('max')">
+    </div>
+  </div>
+</div>
+
+<!-- Stage -->
+<div class="stage" id="stage">
+  <div class="partner-label" id="partnerLabel">Partner Commanders</div>
+
+  <!-- Normal mode: 1-2 cards -->
+  <div class="cards-row" id="cardsRow">
+    <div class="card-frame" id="frame1">
+      <div class="role-badge" id="badge1"></div>
+      <div class="card-image-wrap" id="imageWrap1">
+        <div class="skeleton" id="skeleton1"><span class="skeleton-icon">⚔</span></div>
+        <div class="card-faces" id="faces1">
+          <div class="card-face front"><img id="cardImg1a" class="loading" src="" alt="front"></div>
+          <div class="card-face back"><img id="cardImg1b" class="loading" src="" alt="back"></div>
+        </div>
+      </div>
+      <button class="flip-btn" id="flipBtn1" onclick="flipCard(1)"><span class="flip-icon">↻</span> Flip</button>
+      <div class="card-actions">
+        <button class="reroll-btn" id="rerollBtn1" title="Reroll this card" onclick="rerollSlot(1)">↻</button>
+        <button class="share-btn" id="shareBtn1" title="Copy share link" onclick="shareNormalCards()">⤴</button>
+        <button class="fav-btn" id="favBtn1" title="Favorite" onclick="toggleFavorite(1)">♡</button>
+      </div>
+      <div class="info-panel loading" id="infoPanel1">
+        <div class="card-name" id="cardName1">Drawing from the aether…</div>
+        <div class="color-dots" id="colorDots1"></div>
+        <div class="card-meta" id="cardMeta1"></div>
+        <button class="oracle-toggle" id="oracleToggle1" onclick="toggleOracle(1)">Show Oracle Text ▾</button>
+        <div class="oracle-box" id="oracleBox1"></div>
+        <div class="links-row" id="linksRow1"></div>
+      </div>
+    </div>
+
+    <div class="card-frame" id="frame2" style="display:none;">
+      <div class="role-badge" id="badge2"></div>
+      <div class="card-image-wrap" id="imageWrap2">
+        <div class="skeleton" id="skeleton2"><span class="skeleton-icon">✦</span></div>
+        <div class="card-faces" id="faces2">
+          <div class="card-face front"><img id="cardImg2a" class="loading" src="" alt="front"></div>
+          <div class="card-face back"><img id="cardImg2b" class="loading" src="" alt="back"></div>
+        </div>
+      </div>
+      <button class="flip-btn" id="flipBtn2" onclick="flipCard(2)"><span class="flip-icon">↻</span> Flip</button>
+      <div class="card-actions">
+        <button class="reroll-btn" id="rerollBtn2" title="Reroll this card" onclick="rerollSlot(2)">↻</button>
+        <button class="fav-btn" id="favBtn2" title="Favorite" onclick="toggleFavorite(2)">♡</button>
+      </div>
+      <div class="info-panel loading" id="infoPanel2">
+        <div class="card-name" id="cardName2"></div>
+        <div class="color-dots" id="colorDots2"></div>
+        <div class="card-meta" id="cardMeta2"></div>
+        <button class="oracle-toggle" id="oracleToggle2" onclick="toggleOracle(2)">Show Oracle Text ▾</button>
+        <div class="oracle-box" id="oracleBox2"></div>
+        <div class="links-row" id="linksRow2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Versus mode grid -->
+  <div class="versus-grid" id="versusGrid" style="display:none;"></div>
+
+  <button class="roll-btn" id="rollBtn" onclick="rollAll()">
+    <span class="btn-icon">✦</span> Roll the Dice
+  </button>
+
+  <!-- Reveal All button — only in versus -->
+  <button class="reveal-btn" id="revealAllBtn" onclick="openReveal()" style="display:none;">
+    ⚔ Reveal All Commanders
+  </button>
+  <button class="reveal-btn" id="exportBtn" onclick="openExport()" style="display:none;background:rgba(201,168,76,0.04);border-color:#3a3020;color:var(--gold-dark);margin-top:8px;">
+    ↓ Export Player Lists
+  </button>
+
+  <!-- Versus History -->
+  <div class="versus-history-section" id="versusHistorySection">
+    <div class="section-header">
+      <div class="section-title">Player Histories</div>
+      <div style="display:flex;gap:8px;">
+        <button class="icon-btn" style="color:var(--gold-dark);border-color:#3a3020;" onclick="openExport()">📋 Export</button>
+        <button class="icon-btn" onclick="clearVersusHistory()">Clear All</button>
+      </div>
+    </div>
+    <div class="versus-history-players" id="versusHistoryPlayers"></div>
+  </div>
+
+</div>
+
+<!-- History -->
+<div class="history-section" id="historySection">
+  <div class="section-header">
+    <div class="section-title">Roll History</div>
+    <button class="icon-btn" onclick="clearHistory()">Clear All</button>
+  </div>
+  <div class="history-grid" id="historyGrid"></div>
+</div>
+
+<!-- Favorites -->
+<div class="favorites-section" id="favoritesSection">
+  <div class="section-header">
+    <div class="section-title">Favorites</div>
+    <button class="icon-btn" onclick="clearFavorites()">Clear All</button>
+  </div>
+  <div class="history-grid" id="favoritesGrid"></div>
+</div>
+
+<footer>
+  Card data &amp; images from <a href="https://scryfall.com" target="_blank">Scryfall</a>
+  <div class="footer-divider"></div>
+  Magic: The Gathering is &copy; Wizards of the Coast. Unofficial, not affiliated with WotC.
+</footer>
+
+<script>
+// ── State ──
+const COLOR_MAP = { W:'White', U:'Blue', B:'Black', R:'Red', G:'Green', C:'Colorless' };
+let oracleVisible = [false, false];
+let cardFlipped    = [false, false];
+let rollHistory    = JSON.parse(localStorage.getItem('rc_history')   || '[]');
+let favorites      = JSON.parse(localStorage.getItem('rc_favorites') || '[]');
+let currentCards   = [null, null];
+let currentLabel   = null;
+let currentBadges  = [null, null];
+let currentMode    = 'normal';
+let playerCount    = parseInt(localStorage.getItem('rc_playercount') || '3');
+let versusCards    = [];
+let playerNames    = JSON.parse(localStorage.getItem('rc_playernames') || '[]');
+let versusHistory  = JSON.parse(localStorage.getItem('rc_vhistory')   || '[]');
+
+// ── Persistence ──
+function saveHistory()     { try { localStorage.setItem('rc_history',  JSON.stringify(rollHistory)); } catch(e){} }
+function saveFavorites()   { localStorage.setItem('rc_favorites', JSON.stringify(favorites)); }
+function saveVersus()      { try { localStorage.setItem('rc_vhistory', JSON.stringify(versusHistory)); localStorage.setItem('rc_playernames', JSON.stringify(playerNames)); localStorage.setItem('rc_playercount', String(playerCount)); } catch(e){} }
+function saveCurrentCards(){ try { localStorage.setItem('rc_current', JSON.stringify({ cards: currentCards, label: currentLabel, badges: currentBadges })); } catch(e){} }
+function saveFilters() {
+  try {
+    localStorage.setItem('rc_filters', JSON.stringify({
+      color:      document.getElementById('colorFilter').value,
+      partner:    document.getElementById('partnerFilter').value,
+      cmc:        document.getElementById('cmcFilter').value,
+      set:        document.getElementById('setFilter').value,
+      popEnabled: document.getElementById('popEnabled').checked,
+      popMin:     document.getElementById('popMin').value,
+      popMax:     document.getElementById('popMax').value,
+    }));
+  } catch(e) {}
+}
+
+// ── Mode switching ──
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.mode-tab')[['normal','versus','favorites'].indexOf(mode)].classList.add('active');
+
+  const isVersus = mode === 'versus';
+  const isFavs   = mode === 'favorites';
+
+  document.getElementById('versusControls').classList.toggle('visible', isVersus);
+  document.getElementById('filterBar').style.display = isFavs ? 'none' : '';
+  document.getElementById('cardsRow').style.display  = isVersus || isFavs ? 'none' : '';
+  document.getElementById('versusGrid').style.display = isVersus ? '' : 'none';
+  document.getElementById('rollBtn').style.display    = isFavs ? 'none' : '';
+  document.getElementById('partnerLabel').classList.remove('visible');
+
+  document.getElementById('favoritesSection').classList.toggle('visible', isFavs);
+  const revBtn = document.getElementById('revealAllBtn');
+  if (revBtn) revBtn.style.display = isVersus ? '' : 'none';
+  const expBtn = document.getElementById('exportBtn');
+  if (expBtn) expBtn.style.display = isVersus ? '' : 'none';
+  const vhist = document.getElementById('versusHistorySection');
+  if (vhist) vhist.style.display = isVersus ? '' : 'none';
+  if (isFavs) renderFavorites();
+  if (isVersus) buildVersusGrid();
+}
+
+// ── Versus mode ──
+function setPlayerCount(n) {
+  playerCount = n;
+  document.querySelectorAll('.pcount-btn').forEach((b,i) => b.classList.toggle('active', i+2 === n));
+  buildVersusGrid();
+  document.getElementById('versusGrid').className = `versus-grid players-${n}`;
+  saveVersus();
+}
+
+function focusPlayerName(i) {
+  document.getElementById(`vplabel${i}`)?.focus();
+}
+
+function buildVersusGrid() {
+  const grid = document.getElementById('versusGrid');
+  grid.innerHTML = '';
+  versusCards = [];
+
+  // Ensure versusHistory has slots for all players
+  while (versusHistory.length < playerCount) versusHistory.push([]);
+
+  // Set grid class based on player count
+  grid.className = `versus-grid players-${playerCount}`;
+
+  for (let i = 0; i < playerCount; i++) {
+    versusCards[i] = { card: null, card2: null };
+    // Keep existing name or default
+    if (!playerNames[i]) playerNames[i] = `Player ${i+1}`;
+    const wrap = document.createElement('div');
+    wrap.className = 'versus-player';
+    wrap.id = `vplayer${i}`;
+    wrap.innerHTML = `
+      <div class="versus-player-name-wrap" onclick="focusPlayerName(${i})">
+        <input class="versus-player-name" id="vplabel${i}"
+               value="${playerNames[i]}"
+               oninput="playerNames[${i}]=this.value;saveVersus()"
+               onfocus="this.closest('.versus-player-name-wrap').classList.add('editing')"
+               onblur="this.closest('.versus-player-name-wrap').classList.remove('editing')"
+               spellcheck="false" maxlength="20">
+        <span class="versus-player-edit-icon">✎</span>
+      </div>
+      <div id="vpairlabel${i}" style="font-family:'Cinzel',serif;font-size:0.52rem;letter-spacing:0.15em;text-transform:uppercase;color:#5a5040;min-height:0.9em;text-align:center;"></div>
+      <div class="versus-pair-row" id="vpair${i}">
+        <div class="card-frame" id="vframe${i}a" style="max-width:100%;min-width:0;flex:1;">
+          <div class="card-image-wrap">
+            <div class="skeleton" id="vskel${i}a"><span class="skeleton-icon">⚔</span></div>
+            <div class="card-faces" id="vfaces${i}a">
+              <div class="card-face front"><img id="vimg${i}aa" class="loading" src="" alt=""></div>
+              <div class="card-face back"><img id="vimg${i}ab" class="loading" src="" alt=""></div>
+            </div>
+          </div>
+          <button class="flip-btn" id="vflip${i}a" onclick="flipVCard(${i},'a')"><span class="flip-icon">↻</span> Flip</button>
+          <div class="card-actions">
+            <button class="reroll-btn" id="vreroll${i}" title="Reroll" onclick="rerollVSlot(${i})">↻</button>
+            <button class="fav-btn" id="vfav${i}" title="Favorite" onclick="toggleVFavorite(${i})">♡</button>
+          </div>
+          <div class="info-panel loading" id="vinfo${i}a">
+            <div class="card-name" id="vname${i}a">—</div>
+            <div class="color-dots" id="vdots${i}a"></div>
+            <div class="card-meta" id="vmeta${i}a"></div>
+            <button class="oracle-toggle" id="voracle-toggle${i}a" onclick="toggleVOracle(${i},'a')">Show Oracle Text ▾</button>
+            <div class="oracle-box" id="voracle${i}a"></div>
+            <div class="links-row" id="vlinks${i}a"></div>
+          </div>
+        </div>
+        <div class="card-frame" id="vframe${i}b" style="max-width:100%;min-width:0;flex:1;display:none;">
+          <div class="role-badge" id="vbadge${i}b"></div>
+          <div class="card-image-wrap">
+            <div class="skeleton" id="vskel${i}b"><span class="skeleton-icon">✦</span></div>
+            <div class="card-faces" id="vfaces${i}b">
+              <div class="card-face front"><img id="vimg${i}ba" class="loading" src="" alt=""></div>
+              <div class="card-face back"><img id="vimg${i}bb" class="loading" src="" alt=""></div>
+            </div>
+          </div>
+          <button class="flip-btn" id="vflip${i}b" onclick="flipVCard(${i},'b')"><span class="flip-icon">↻</span> Flip</button>
+          <div class="info-panel loading" id="vinfo${i}b">
+            <div class="card-name" id="vname${i}b">—</div>
+            <div class="color-dots" id="vdots${i}b"></div>
+            <div class="card-meta" id="vmeta${i}b"></div>
+            <button class="oracle-toggle" id="voracle-toggle${i}b" onclick="toggleVOracle(${i},'b')">Show Oracle Text ▾</button>
+            <div class="oracle-box" id="voracle${i}b"></div>
+            <div class="links-row" id="vlinks${i}b"></div>
+          </div>
+        </div>
+      </div>
+      <button class="share-btn share-pill" id="vshare${i}" onclick="sharePlayer(${i})">⤴ Share</button>`;
+    grid.appendChild(wrap);
+  }
+}
+
+async function rollVersus() {
+  const colorFilter = document.getElementById('colorFilter').value;
+  const cmcFilter   = document.getElementById('cmcFilter').value;
+  const setFilter   = document.getElementById('setFilter').value;
+  const partnerVal  = document.getElementById('partnerFilter').value;
+
+  let q = 'is:commander f:commander';
+  if (colorFilter) q += ` color=${colorFilter}`;
+  if (cmcFilter === '8+') q += ' cmc>=8';
+  else if (cmcFilter) q += ` cmc=${cmcFilter}`;
+  if (setFilter) q += ` (${setFilter})`;
+
+  const wantPartner = partnerVal === 'partner';
+  if (wantPartner) q += ' (keyword:partner OR oracle:"partner with" OR oracle:"choose a background" OR oracle:"friends forever" OR oracle:"doctor\'s companion")';
+  else if (partnerVal === 'no-partner') q += ' -keyword:partner -oracle:"partner with" -oracle:"choose a background" -oracle:"friends forever" -oracle:"doctor\'s companion"';
+
+  const popP = getPopParams();
+
+  for (let i = 0; i < playerCount; i++) {
+    // Reset both card slots for this player
+    ['a','b'].forEach(slot => {
+      const skel = document.getElementById(`vskel${i}${slot}`);
+      const imgA = document.getElementById(`vimg${i}${slot}a`);
+      const imgB = document.getElementById(`vimg${i}${slot}b`);
+      const info = document.getElementById(`vinfo${i}${slot}`);
+      const flip = document.getElementById(`vflip${i}${slot}`);
+      if (skel) skel.classList.remove('hidden');
+      if (imgA) imgA.classList.add('loading');
+      if (imgB) imgB.classList.add('loading');
+      if (info) info.classList.add('loading');
+      if (flip) flip.classList.remove('visible');
+      document.getElementById(`vfaces${i}${slot}`)?.classList.remove('flipped');
+    });
+    // Hide second card slot initially
+    const frameB = document.getElementById(`vframe${i}b`);
+    if (frameB) frameB.style.display = 'none';
+    // Reset pair label (not the player name) and fav
+    const pairlbl = document.getElementById(`vpairlabel${i}`);
+    if (pairlbl) pairlbl.textContent = '';
+    const favB = document.getElementById(`vfav${i}`);
+    if (favB) { favB.textContent = '♡'; favB.classList.remove('active'); }
+  }
+
+  const usedIds = new Set();
+
+  const fetchPlayerPair = async () => {
+    // Build exclude string from already-used cards
+    const excludes = [...usedIds].map(id => `-id:${id}`).join(' ');
+    const qExcluded = excludes ? `${q} ${excludes}` : q;
+
+    const card = await fetchRandom(qExcluded, popP);
+    if (!card) return { card: null, card2: null, label: null };
+    usedIds.add(card.id);
+
+    const pt = detectPartnerType(card);
+    let card2 = null, label = null;
+
+    if (pt && wantPartner) {
+      switch (pt.type) {
+        case 'partner':
+          card2 = await fetchRandom(`is:commander f:commander keyword:partner -oracle:"partner with" -oracle:"choose a background" -oracle:"friends forever" -oracle:"doctor's companion" -id:${card.id} ${[...usedIds].filter(id=>id!==card.id).map(id=>`-id:${id}`).join(' ')}`, null);
+          label = 'Partner'; break;
+        case 'partner-with':
+          card2 = await fetchByName(pt.name);
+          label = 'Partner With'; break;
+        case 'choose-background':
+          card2 = await fetchRandom('type:enchantment type:background f:commander', null);
+          label = '+ Background'; break;
+        case 'friends-forever':
+          card2 = await fetchRandom(`is:commander f:commander oracle:"friends forever" -id:${card.id}`, null);
+          label = 'Friends Forever'; break;
+        case 'doctors-companion':
+          card2 = await fetchRandom(`oracle:"doctor's companion" -id:${card.id}`, null);
+          label = '+ Companion'; break;
+      }
+    }
+    if (card2) usedIds.add(card2.id);
+    return { card, card2, label };
+  };
+
+  // Fetch sequentially to avoid duplicates
+  const pairResults = [];
+  for (let i = 0; i < playerCount; i++) {
+    pairResults.push(await fetchPlayerPair());
+  }
+
+  pairResults.forEach(({ card, card2, label }, i) => {
+    if (!card) return;
+    versusCards[i] = { card, card2 };
+    renderVCardSlot(card, i, 'a');
+    updateVFavBtn(i);
+
+    // Update the partner type label (not the editable player name)
+    const pairlbl = document.getElementById(`vpairlabel${i}`);
+    if (pairlbl) pairlbl.textContent = label || '';
+
+    if (card2) {
+      const frameB = document.getElementById(`vframe${i}b`);
+      if (frameB) frameB.style.display = '';
+      renderVCardSlot(card2, i, 'b');
+      const badge = document.getElementById(`vbadge${i}b`);
+      if (badge) { badge.textContent = label || 'Partner'; badge.classList.add('visible'); }
+    }
+
+    // Add to per-player history
+    if (!versusHistory[i]) versusHistory[i] = [];
+    versusHistory[i].unshift({ card, card2, label });
+  });
+
+  renderVersusHistory();
+  saveVersus();
+}
+
+// Render a card into a specific player+slot (slot = 'a' or 'b')
+function renderVCardSlot(card, i, slot) {
+  const { front, back } = getImages(card);
+  document.getElementById(`vname${i}${slot}`).textContent = card.name;
+  buildColorDotsEl(card.color_identity, document.getElementById(`vdots${i}${slot}`));
+  buildMetaEl(card, document.getElementById(`vmeta${i}${slot}`));
+  buildLinksEl(card, document.getElementById(`vlinks${i}${slot}`));
+  document.getElementById(`voracle${i}${slot}`).textContent = getOracle(card);
+
+  const skel = document.getElementById(`vskel${i}${slot}`);
+  const imgFront = document.getElementById(`vimg${i}${slot}a`);
+  const imgBack  = document.getElementById(`vimg${i}${slot}b`);
+  const info = document.getElementById(`vinfo${i}${slot}`);
+  const flip = document.getElementById(`vflip${i}${slot}`);
+
+  imgBack.src = '';
+  let loaded = 0, needed = (front?1:0) + (back?1:0);
+  const done = () => { loaded++; if (loaded >= needed) { skel.classList.add('hidden'); info.classList.remove('loading'); if (back) flip.classList.add('visible'); } };
+  if (front) { const t=new Image(); t.onload=()=>{imgFront.src=front;imgFront.classList.remove('loading');done();}; t.onerror=done; t.src=front; }
+  if (back)  { const t=new Image(); t.onload=()=>{imgBack.src=back;imgBack.classList.remove('loading');done();}; t.onerror=done; t.src=back; }
+  if (!front && !back) { skel.classList.add('hidden'); info.classList.remove('loading'); }
+
+  // Click image to open lightbox
+  const imgWrap = skel.closest('.card-image-wrap');
+  if (imgWrap) imgWrap.onclick = () => {
+    const vc = versusCards[i];
+    openCardLightbox([vc?.card, vc?.card2].filter(Boolean), null, i, null);
+  };
+}
+
+let vOracleVisible = {};
+function toggleVOracle(i, slot) {
+  const key = `${i}${slot}`;
+  vOracleVisible[key] = !vOracleVisible[key];
+  document.getElementById(`voracle${i}${slot}`).classList.toggle('visible', vOracleVisible[key]);
+  document.getElementById(`voracle-toggle${i}${slot}`).textContent = vOracleVisible[key] ? 'Hide Oracle Text ▴' : 'Show Oracle Text ▾';
+}
+function flipVCard(i, slot) {
+  document.getElementById(`vfaces${i}${slot}`).classList.toggle('flipped');
+  document.getElementById(`vflip${i}${slot}`).classList.toggle('flipped');
+}
+
+async function rerollVSlot(i) {
+  const btn = document.getElementById(`vreroll${i}`);
+  if (!btn) return;
+  btn.classList.add('spinning-small');
+
+  // Reset both card slots
+  ['a','b'].forEach(slot => {
+    const skel = document.getElementById(`vskel${i}${slot}`);
+    const imgA = document.getElementById(`vimg${i}${slot}a`);
+    const imgB = document.getElementById(`vimg${i}${slot}b`);
+    const info = document.getElementById(`vinfo${i}${slot}`);
+    const flip = document.getElementById(`vflip${i}${slot}`);
+    if (skel) skel.classList.remove('hidden');
+    if (imgA) imgA.classList.add('loading');
+    if (imgB) imgB.classList.add('loading');
+    if (info) info.classList.add('loading');
+    if (flip) flip.classList.remove('visible');
+    document.getElementById(`vfaces${i}${slot}`)?.classList.remove('flipped');
+    const key = `${i}${slot}`;
+    if (vOracleVisible[key]) {
+      vOracleVisible[key] = false;
+      document.getElementById(`voracle${i}${slot}`)?.classList.remove('visible');
+      const tog = document.getElementById(`voracle-toggle${i}${slot}`);
+      if (tog) tog.textContent = 'Show Oracle Text ▾';
+    }
+  });
+  const frameB = document.getElementById(`vframe${i}b`);
+  if (frameB) frameB.style.display = 'none';
+  const pairlbl = document.getElementById(`vpairlabel${i}`);
+  if (pairlbl) pairlbl.textContent = '';
+
+  const colorFilter = document.getElementById('colorFilter').value;
+  const cmcFilter   = document.getElementById('cmcFilter').value;
+  const setFilter   = document.getElementById('setFilter').value;
+  const partnerVal  = document.getElementById('partnerFilter').value;
+  const wantPartner = partnerVal === 'partner';
+
+  let q = 'is:commander f:commander';
+  if (colorFilter) q += ` color=${colorFilter}`;
+  if (cmcFilter === '8+') q += ' cmc>=8';
+  else if (cmcFilter) q += ` cmc=${cmcFilter}`;
+  if (setFilter) q += ` (${setFilter})`;
+  if (wantPartner) q += ' (keyword:partner OR oracle:"partner with" OR oracle:"choose a background" OR oracle:"friends forever" OR oracle:"doctor\'s companion")';
+  const cur = versusCards[i]?.card;
+  if (cur) q += ` -id:${cur.id}`;
+  const popP = getPopParams();
+
+  try {
+    const card = await fetchRandom(q, popP);
+    if (card) {
+      const pt = detectPartnerType(card);
+      let card2 = null, label = null;
+      if (pt && wantPartner) {
+        switch(pt.type) {
+          case 'partner': card2 = await fetchRandom(`is:commander f:commander keyword:partner -oracle:"partner with" -oracle:"choose a background" -oracle:"friends forever" -oracle:"doctor's companion" -id:${card.id}`, null); label='Partner'; break;
+          case 'partner-with': card2 = await fetchByName(pt.name); label='Partner With'; break;
+          case 'choose-background': card2 = await fetchRandom('type:enchantment type:background f:commander', null); label='+ Background'; break;
+          case 'friends-forever': card2 = await fetchRandom(`is:commander f:commander oracle:"friends forever" -id:${card.id}`, null); label='Friends Forever'; break;
+          case 'doctors-companion': card2 = await fetchRandom(`oracle:"doctor's companion" -id:${card.id}`, null); label='+ Companion'; break;
+        }
+      }
+      versusCards[i] = { card, card2 };
+      renderVCardSlot(card, i, 'a');
+      updateVFavBtn(i);
+      if (pairlbl) pairlbl.textContent = label || '';
+      if (card2) {
+        if (frameB) frameB.style.display = '';
+        renderVCardSlot(card2, i, 'b');
+        const badge = document.getElementById(`vbadge${i}b`);
+        if (badge) { badge.textContent = label||'Partner'; badge.classList.add('visible'); }
+      }
+      // Add to per-player history
+      if (!versusHistory[i]) versusHistory[i] = [];
+      versusHistory[i].unshift({ card, card2, label });
+      renderVersusHistory();
+      saveVersus();
+    }
+  } catch(e) {
+    ['a','b'].forEach(slot => {
+      document.getElementById(`vskel${i}${slot}`)?.classList.add('hidden');
+      document.getElementById(`vinfo${i}${slot}`)?.classList.remove('loading');
+    });
+
+  }
+  btn.classList.remove('spinning-small');
+}
+
+function toggleVFavorite(i) {
+  const card = versusCards[i]?.card;
+  if (!card) return;
+  toggleFavoriteCard(card);
+  updateVFavBtn(i);
+}
+function updateVFavBtn(i) {
+  const card = versusCards[i]?.card;
+  if (!card) return;
+  const btn = document.getElementById(`vfav${i}`);
+  if (!btn) return;
+  const isFav = favorites.some(f => f.id === card.id);
+  btn.textContent = isFav ? '♥' : '♡';
+  btn.classList.toggle('active', isFav);
+}
+
+// ── Oracle ──
+function toggleOracle(n) {
+  const i = n-1;
+  oracleVisible[i] = !oracleVisible[i];
+  document.getElementById(`oracleBox${n}`).classList.toggle('visible', oracleVisible[i]);
+  document.getElementById(`oracleToggle${n}`).textContent = oracleVisible[i] ? 'Hide Oracle Text ▴' : 'Show Oracle Text ▾';
+}
+function resetOracle() {
+  oracleVisible = [false, false];
+  [1,2].forEach(n => {
+    document.getElementById(`oracleBox${n}`).classList.remove('visible');
+    document.getElementById(`oracleToggle${n}`).textContent = 'Show Oracle Text ▾';
+  });
+}
+
+// ── Flip ──
+function flipCard(n) {
+  const i = n-1;
+  cardFlipped[i] = !cardFlipped[i];
+  document.getElementById(`faces${n}`).classList.toggle('flipped', cardFlipped[i]);
+  document.getElementById(`flipBtn${n}`).classList.toggle('flipped', cardFlipped[i]);
+}
+function resetFlip() {
+  cardFlipped = [false, false];
+  [1,2].forEach(n => { document.getElementById(`faces${n}`).classList.remove('flipped'); document.getElementById(`flipBtn${n}`).classList.remove('flipped'); });
+}
+
+// ── Color dots ──
+function buildColorDotsEl(colors, el) {
+  el.innerHTML = '';
+  (colors && colors.length ? colors : ['C']).forEach(c => {
+    const d = document.createElement('span');
+    d.className = `cdot cdot-${c}`; d.title = COLOR_MAP[c]||c; el.appendChild(d);
+  });
+}
+function buildColorDots(colors, n) { buildColorDotsEl(colors, document.getElementById(`colorDots${n}`)); }
+
+// ── Meta pills ──
+function buildMetaEl(card, meta) {
+  meta.innerHTML = '';
+  const typeLine = card.type_line || card.card_faces?.[0]?.type_line || '';
+  if (typeLine) {
+    const t = document.createElement('span'); t.className='pill pill-type';
+    t.textContent = typeLine.replace('Legendary Creature — ','').replace('Legendary Planeswalker — ','PW — ').replace('Legendary Enchantment — ','');
+    meta.appendChild(t);
+  }
+  const mc = card.mana_cost || card.card_faces?.[0]?.mana_cost || '';
+  if (mc) {
+    const m = document.createElement('span'); m.className='pill pill-mana';
+    m.textContent = [...mc.matchAll(/\{([^}]+)\}/g)].map(x=>x[1]).join(' ');
+    meta.appendChild(m);
+  }
+  if (card.power !== undefined && card.toughness !== undefined) {
+    const s = document.createElement('span'); s.className='pill pill-stat';
+    s.textContent = `${card.power}/${card.toughness}`; meta.appendChild(s);
+  } else if (card.loyalty) {
+    const s = document.createElement('span'); s.className='pill pill-stat';
+    s.textContent = `Loyalty ${card.loyalty}`; meta.appendChild(s);
+  }
+  // Popularity pill — shows EDHREC rank (global number shown on edhrec.com)
+  if (card.edhrec_rank != null) {
+    const pop = document.createElement('span'); pop.className='pill pill-pop';
+    const rank = card.edhrec_rank;
+    const cmdRank = card._commanderRank; // set when fetched via pop filter
+    let icon = rank <= 100 ? '🔥' : rank <= 500 ? '★' : rank <= 2000 ? '◆' : '💀';
+    // Show commander position if we have it, otherwise just global rank
+    pop.textContent = cmdRank ? `${icon} #${cmdRank}` : `${icon} #${rank}`;
+    pop.title = cmdRank
+      ? `Commander rank #${cmdRank} (EDHREC global rank: #${rank})`
+      : `EDHREC rank #${rank}`;
+    meta.appendChild(pop);
+  }
+}
+function buildMeta(card, n) { buildMetaEl(card, document.getElementById(`cardMeta${n}`)); }
+
+// ── Links ──
+function buildLinksEl(card, row) {
+  row.innerHTML = '';
+  const slug = card.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const edh = document.createElement('a'); edh.className='link-btn link-btn-edhrec';
+  edh.href=`https://edhrec.com/commanders/${slug}`; edh.target='_blank'; edh.textContent='EDHREC'; row.appendChild(edh);
+  const scry = document.createElement('a'); scry.className='link-btn link-btn-scryfall';
+  scry.href=card.scryfall_uri||`https://scryfall.com/search?q=${encodeURIComponent(card.name)}`; scry.target='_blank'; scry.textContent='Scryfall'; row.appendChild(scry);
+}
+function buildLinks(card, n) { buildLinksEl(card, document.getElementById(`linksRow${n}`)); }
+
+// ── Image helpers ──
+function getImages(card) {
+  if (card.image_uris) return { front: card.image_uris.normal||card.image_uris.large, back: null };
+  if (card.card_faces?.length >= 2) return {
+    front: card.card_faces[0].image_uris?.normal||card.card_faces[0].image_uris?.large||null,
+    back:  card.card_faces[1].image_uris?.normal||card.card_faces[1].image_uris?.large||null,
+  };
+  return { front: null, back: null };
+}
+function getOracle(card) {
+  if (card.oracle_text) return card.oracle_text;
+  if (card.card_faces) return card.card_faces.map(f=>`${f.name}\n${f.oracle_text||''}`).join('\n\n——\n\n');
+  return '';
+}
+
+// ── Partner detection ──
+function detectPartnerType(card) {
+  const allOracle = [card.oracle_text||'',...(card.card_faces||[]).map(f=>f.oracle_text||'')].join('\n');
+  const kw = (card.keywords||[]).map(k=>k.toLowerCase());
+  const pwMatch = allOracle.match(/[Pp]artner with ([^\(\n]+)/);
+  if (pwMatch) return { type:'partner-with', name: pwMatch[1].trim() };
+  if (kw.includes('partner')) return { type:'partner' };
+  if (kw.includes('choose a background')||allOracle.match(/[Cc]hoose a [Bb]ackground/)) return { type:'choose-background' };
+  if (kw.includes('friends forever')||allOracle.match(/[Ff]riends [Ff]orever/)) return { type:'friends-forever' };
+  if (allOracle.match(/[Dd]octor's companion/)) return { type:'doctors-companion' };
+  return null;
+}
+
+// ── API ──
+async function fetchRandom(q, popParams) {
+  // With popularity filter: fetch pages sorted by edhrec rank and pick by position
+  // IMPORTANT: edhrec_rank is a GLOBAL rank across all cards.
+  // "Commander rank #50" means the 50th result when sorting commanders by edhrec rank,
+  // NOT a card whose edhrec_rank field equals 50. We use position-based slicing.
+  if (popParams) {
+    const { minRank, maxRank } = popParams;
+    // Each Scryfall page has 175 results. Figure out which pages contain positions minRank..maxRank
+    const minPage = Math.max(1, Math.ceil(minRank / 175));
+    const maxPage = Math.ceil(maxRank / 175);
+    const pagesToFetch = [];
+    for (let p = minPage; p <= Math.min(maxPage, minPage + 9); p++) pagesToFetch.push(p);
+
+    const results = await Promise.all(pagesToFetch.map(async (page) => {
+      const res = await fetch(
+        `https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&order=edhrec&page=${page}`
+      );
+      if (!res.ok) return { page, cards: [] };
+      const data = await res.json();
+      return { page, cards: data.data || [] };
+    }));
+
+    // Build a flat list with global positions (1-based) for each card
+    const pool = [];
+    for (const { page, cards } of results) {
+      cards.forEach((card, idx) => {
+        const position = (page - 1) * 175 + idx + 1; // 1-based position in sorted results
+        if (position >= minRank && position <= maxRank) {
+          card._commanderRank = position; // tag with commander-specific rank
+          pool.push(card);
+        }
+      });
+    }
+
+    if (pool.length === 0) {
+      // Fallback: use whatever came back
+      const flat = results.flatMap(r => r.cards);
+      if (flat.length === 0) return null;
+      return flat[Math.floor(Math.random() * flat.length)];
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // Default: truly random single card
+  const res = await fetch(`https://api.scryfall.com/cards/random?q=${encodeURIComponent(q)}`);
+  if (!res.ok) { if (res.status === 404) return null; throw new Error(`HTTP ${res.status}`); }
+  return res.json();
+}
+async function fetchByName(name) {
+  const res = await fetch(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`);
+  if (!res.ok) return null; return res.json();
+}
+
+// ── Render card into slot n ──
+function renderCard(card, n, badgeText) {
+  currentCards[n-1] = card;
+  document.getElementById(`cardName${n}`).textContent = card.name;
+  buildColorDots(card.color_identity, n);
+  buildMeta(card, n);
+  buildLinks(card, n);
+  document.getElementById(`oracleBox${n}`).textContent = getOracle(card);
+
+  const badge = document.getElementById(`badge${n}`);
+  if (badgeText) { badge.textContent=badgeText; badge.classList.add('visible'); } else badge.classList.remove('visible');
+
+  updateFavBtn(n);
+
+  const { front, back } = getImages(card);
+  const skel  = document.getElementById(`skeleton${n}`);
+  const imgA  = document.getElementById(`cardImg${n}a`);
+  const imgB  = document.getElementById(`cardImg${n}b`);
+  const panel = document.getElementById(`infoPanel${n}`);
+  const flip  = document.getElementById(`flipBtn${n}`);
+
+  flip.classList.remove('visible');
+  imgB.src = '';
+
+  let loaded=0, needed=(front?1:0)+(back?1:0);
+  const done = () => { loaded++; if (loaded>=needed) { skel.classList.add('hidden'); panel.classList.remove('loading'); if(back) flip.classList.add('visible'); } };
+  if (front) { const t=new Image(); t.onload=()=>{imgA.src=front;imgA.classList.remove('loading');done();}; t.onerror=done; t.src=front; }
+  if (back)  { const t=new Image(); t.onload=()=>{imgB.src=back;imgB.classList.remove('loading');done();}; t.onerror=done; t.src=back; }
+  if (!front&&!back) { skel.classList.add('hidden'); panel.classList.remove('loading'); }
+
+  // Click image to open lightbox
+  const wrap = document.getElementById(`imageWrap${n}`);
+  wrap.onclick = () => openCardLightbox(currentCards.filter(Boolean), currentLabel);
+}
+
+function showFrame2(show, labelText) {
+  document.getElementById('frame2').style.display = show ? '' : 'none';
+  const lbl = document.getElementById('partnerLabel');
+  lbl.classList.toggle('visible', show);
+  if (labelText) lbl.textContent = labelText;
+}
+
+function resetSlot(n) {
+  document.getElementById(`skeleton${n}`).classList.remove('hidden');
+  document.getElementById(`cardImg${n}a`).classList.add('loading');
+  document.getElementById(`cardImg${n}b`).classList.add('loading');
+  document.getElementById(`infoPanel${n}`).classList.add('loading');
+  document.getElementById(`badge${n}`).classList.remove('visible');
+  document.getElementById(`flipBtn${n}`).classList.remove('visible');
+  document.getElementById(`faces${n}`).classList.remove('flipped');
+  document.getElementById(`rerollBtn${n}`).classList.remove('spinning-small');
+}
+
+// ── Reroll individual slot ──
+async function rerollSlot(n) {
+  const reBtn = document.getElementById(`rerollBtn${n}`);
+  reBtn.classList.add('spinning-small');
+  resetSlot(n);
+  resetOracle();
+
+  const colorFilter = document.getElementById('colorFilter').value;
+  const cmcFilter   = document.getElementById('cmcFilter').value;
+  const setFilter   = document.getElementById('setFilter').value;
+  const partnerVal  = document.getElementById('partnerFilter').value;
+
+  // For slot 2, we need to respect what type of companion it is
+  let q = 'is:commander f:commander';
+  if (colorFilter) q += ` color=${colorFilter}`;
+  if (cmcFilter === '8+') q += ' cmc>=8';
+  else if (cmcFilter) q += ` cmc=${cmcFilter}`;
+  if (setFilter) q += ` (${setFilter})`;
+  const popP = getPopParams();
+  if (n === 2) {
+    const label = document.getElementById('partnerLabel').textContent;
+    if (label.includes('Background')) q = 'type:enchantment type:background';
+    else if (label.includes('Friends Forever')) q = `is:commander oracle:"friends forever"`;
+    else if (label.includes("Doctor's Companion")) q = `oracle:"doctor's companion"`;
+    else if (label.includes('Partner')) q = `is:commander keyword:partner -oracle:"partner with" -oracle:"choose a background" -oracle:"friends forever" -oracle:"doctor's companion"`;
+  }
+
+  // Exclude current card in that slot to avoid re-rolling same
+  const current = currentCards[n-1];
+  if (current) q += ` -id:${current.id}`;
+
+  try {
+    const card = await fetchRandom(q, popP);
+    if (card) {
+      renderCard(card, n, currentBadges[n-1]);
+    }
+  } catch(e) { /* silently fail */ }
+
+  reBtn.classList.remove('spinning-small');
+}
+
+// ── Main roll ──
+async function rollAll() {
+  if (currentMode === 'versus') { await rollVersus(); return; }
+
+  const btn = document.getElementById('rollBtn');
+  btn.classList.add('spinning');
+  btn.innerHTML = '<span class="btn-icon">↻</span> Summoning…';
+  resetOracle(); resetFlip();
+  resetSlot(1); resetSlot(2);
+  showFrame2(false);
+  currentCards = [null, null]; currentLabel = null; currentBadges = [null, null];
+
+  const colorFilter = document.getElementById('colorFilter').value;
+  const partnerVal  = document.getElementById('partnerFilter').value;
+  const cmcFilter   = document.getElementById('cmcFilter').value;
+  const setFilter   = document.getElementById('setFilter').value;
+
+  let q = 'is:commander f:commander';
+  if (colorFilter) q += ` color=${colorFilter}`;
+  if (cmcFilter === '8+') q += ' cmc>=8';
+  else if (cmcFilter) q += ` cmc=${cmcFilter}`;
+  if (setFilter) q += ` (${setFilter})`;
+  const popP = getPopParams();
+
+  const wantPartner = partnerVal === 'partner';
+  if (wantPartner) q += ' (keyword:partner OR oracle:"partner with" OR oracle:"choose a background" OR oracle:"friends forever" OR oracle:"doctor\'s companion")';
+  else if (partnerVal === 'no-partner') q += ' -keyword:partner -oracle:"partner with" -oracle:"choose a background" -oracle:"friends forever" -oracle:"doctor\'s companion"';
+
+  try {
+    const card1 = await fetchRandom(q, popP);
+    if (!card1) { showError('No commanders found for that filter.'); resetBtn(); return; }
+
+    const pt = detectPartnerType(card1);
+    let card2=null, badge1=null, badge2=null, label=null;
+
+    if (pt) {
+      switch(pt.type) {
+        case 'partner':
+          card2 = await fetchRandom(`is:commander f:commander keyword:partner -oracle:"partner with" -oracle:"choose a background" -oracle:"friends forever" -oracle:"doctor's companion" -id:${card1.id}`, null);
+          badge1='Partner'; badge2='Partner'; label='Partner Commanders'; break;
+        case 'partner-with':
+          card2 = await fetchByName(pt.name);
+          badge1='Commander'; badge2='Partner With'; label='Partner With'; break;
+        case 'choose-background':
+          card2 = await fetchRandom('type:enchantment type:background f:commander', null);
+          badge1='Commander'; badge2='Background'; label='Commander + Background'; break;
+        case 'friends-forever':
+          card2 = await fetchRandom(`is:commander f:commander oracle:"friends forever" -id:${card1.id}`, null);
+          badge1='Friends Forever'; badge2='Friends Forever'; label='Friends Forever'; break;
+        case 'doctors-companion':
+          card2 = await fetchRandom(`oracle:"doctor's companion" -id:${card1.id}`, null);
+          badge1='The Doctor'; badge2="Doctor's Companion"; label="Doctor's Companion"; break;
+      }
+    }
+
+    currentBadges = [badge1, badge2];
+    currentLabel  = label;
+    renderCard(card1, 1, badge1);
+
+    if (card2) { showFrame2(true, label); renderCard(card2, 2, badge2); addToHistory([card1,card2], label); }
+    else        { showFrame2(false); addToHistory([card1], null); }
+    saveCurrentCards();
+
+  } catch(e) { showError('Could not reach Scryfall — try rolling again.'); }
+  resetBtn();
+}
+
+function showError(msg) {
+  document.getElementById('cardName1').textContent = msg;
+  ['colorDots1','cardMeta1','linksRow1'].forEach(id => document.getElementById(id).innerHTML='');
+  document.getElementById('skeleton1').classList.add('hidden');
+  document.getElementById('infoPanel1').classList.remove('loading');
+}
+function resetBtn() {
+  const btn = document.getElementById('rollBtn');
+  btn.classList.remove('spinning');
+  btn.innerHTML = '<span class="btn-icon">✦</span> Roll Again';
+}
+
+// ── Favorites ──
+function toggleFavoriteCard(card) {
+  const idx = favorites.findIndex(f => f.id === card.id);
+  if (idx >= 0) favorites.splice(idx, 1);
+  else favorites.unshift(card);
+  saveFavorites();
+}
+
+function toggleFavorite(n) {
+  const card = currentCards[n-1];
+  if (!card) return;
+  toggleFavoriteCard(card);
+  updateFavBtn(n);
+  renderFavorites();
+}
+
+function updateFavBtn(n) {
+  const card = currentCards[n-1];
+  if (!card) return;
+  const btn = document.getElementById(`favBtn${n}`);
+  const isFav = favorites.some(f => f.id === card.id);
+  btn.textContent = isFav ? '♥' : '♡';
+  btn.classList.toggle('active', isFav);
+}
+
+function renderFavorites() {
+  const section = document.getElementById('favoritesSection');
+  const grid    = document.getElementById('favoritesGrid');
+  grid.innerHTML = '';
+  if (!favorites.length) { section.classList.remove('visible'); return; }
+  section.classList.add('visible');
+
+  favorites.forEach((card, idx) => {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.title = `${card.name}\nClick to view`;
+    item.onclick = () => openCardLightbox([card], null, null, null);
+
+    const img = document.createElement('img');
+    const { front } = getImages(card);
+    img.src = front || ''; img.alt = card.name; img.loading = 'lazy';
+    item.appendChild(img);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'history-item-label'; lbl.textContent = card.name;
+    item.appendChild(lbl);
+
+    const heart = document.createElement('div');
+    heart.className = 'history-fav-dot'; heart.textContent = '♥';
+    item.appendChild(heart);
+
+    // Remove btn
+    const rm = document.createElement('button');
+    rm.style.cssText = 'position:absolute;top:5px;right:5px;background:rgba(0,0,0,0.7);border:1px solid #5a2020;color:#b04040;width:20px;height:20px;border-radius:50%;font-size:0.6rem;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;';
+    rm.textContent = '✕';
+    rm.onclick = (e) => { e.stopPropagation(); favorites.splice(idx,1); saveFavorites(); renderFavorites(); };
+    item.appendChild(rm);
+
+    grid.appendChild(item);
+  });
+}
+
+function viewFavorite(idx) {
+  const card = favorites[idx];
+  setMode('normal');
+  resetSlot(1); resetSlot(2); resetOracle(); resetFlip();
+  showFrame2(false);
+  currentCards = [null, null]; currentBadges = [null, null];
+  renderCard(card, 1, null);
+}
+
+function clearFavorites() { favorites = []; saveFavorites(); renderFavorites(); }
+
+// ── History ──
+function addToHistory(cards, label) {
+  rollHistory.unshift({ cards, label });
+  renderHistory();
+  saveHistory();
+}
+
+function renderHistory() {
+  const section = document.getElementById('historySection');
+  const grid    = document.getElementById('historyGrid');
+  grid.innerHTML = '';
+  if (!rollHistory.length) { section.classList.remove('visible'); return; }
+  section.classList.add('visible');
+
+  rollHistory.forEach((entry, idx) => {
+    entry.cards.forEach((card, ci) => {
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.title = `${card.name}${entry.label ? ' · '+entry.label : ''}\nClick to view`;
+      item.onclick = () => openCardLightbox(entry.cards, entry.label, null, null);
+
+      const img = document.createElement('img');
+      const { front } = getImages(card);
+      img.src = front||''; img.alt = card.name; img.loading='lazy';
+      item.appendChild(img);
+
+      const lbl = document.createElement('div');
+      lbl.className = 'history-item-label'; lbl.textContent = card.name;
+      item.appendChild(lbl);
+
+      if (ci===0 && entry.cards.length>1) {
+        const dot = document.createElement('div'); dot.className='history-pair-dot'; dot.textContent='2'; item.appendChild(dot);
+      }
+      grid.appendChild(item);
+    });
+  });
+}
+
+function replayEntry(idx) {
+  const entry = rollHistory[idx];
+  setMode('normal');
+  resetOracle(); resetFlip(); resetSlot(1); resetSlot(2);
+  currentCards = [null, null]; currentBadges = [null, null]; currentLabel = entry.label;
+
+  renderCard(entry.cards[0], 1, null);
+  if (entry.cards[1]) { showFrame2(true, entry.label); renderCard(entry.cards[1], 2, null); }
+  else showFrame2(false);
+}
+
+function clearHistory() { rollHistory = []; renderHistory(); saveHistory(); }
+
+// ── Color picker ──
+function pickColor(btn) {
+  document.querySelectorAll('.cp-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const val = btn.dataset.value;
+  document.getElementById('colorFilter').value = val;
+
+  // Update label
+  const lbl = document.getElementById('colorPickerLabel');
+  const dots = btn.querySelector('.cp-dots').innerHTML;
+  const name = btn.querySelector('.cp-name').textContent;
+  lbl.innerHTML = dots ? `<span class="cp-dots">${dots}</span> ${name}` : name;
+
+  // Close dropdown
+  document.getElementById('colorPickerWrap').classList.remove('open');
+  saveFilters();
+}
+
+document.getElementById('colorPickerLabel').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const wrap = document.getElementById('colorPickerWrap');
+  const dropdown = document.getElementById('colorPickerDropdown');
+  const rect = e.currentTarget.getBoundingClientRect();
+  wrap.classList.toggle('open');
+  if (wrap.classList.contains('open')) {
+    // Position below the label, clamped to viewport
+    const top = rect.bottom + 6;
+    const left = Math.min(rect.left, window.innerWidth - 360);
+    dropdown.style.top  = top + 'px';
+    dropdown.style.left = Math.max(8, left) + 'px';
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (!document.getElementById('colorPickerWrap').contains(e.target)) {
+    document.getElementById('colorPickerWrap').classList.remove('open');
+  }
+});
+
+['partnerFilter','cmcFilter','setFilter'].forEach(id =>
+  document.getElementById(id).addEventListener('change', saveFilters)
+);
+
+// ── Popularity dual-slider ──
+// Scryfall has ~3162 commanders total. We use order:edhrec + page (175/page).
+const POP_MAX = 3500;
+
+function updatePopTrack() {
+  const minVal = parseInt(document.getElementById('popMin').value);
+  const maxVal = parseInt(document.getElementById('popMax').value);
+  const fill = document.getElementById('popTrackFill');
+  const leftPct  = ((minVal - 1) / (POP_MAX - 1)) * 100;
+  const rightPct = ((maxVal - 1) / (POP_MAX - 1)) * 100;
+  fill.style.left  = leftPct + '%';
+  fill.style.width = Math.max(0, rightPct - leftPct) + '%';
+}
+
+function syncPopInputs(which) {
+  let minVal = parseInt(document.getElementById('popMin').value);
+  let maxVal = parseInt(document.getElementById('popMax').value);
+  if (which === 'min' && minVal > maxVal) { maxVal = minVal; document.getElementById('popMax').value = maxVal; }
+  if (which === 'max' && maxVal < minVal) { minVal = maxVal; document.getElementById('popMin').value = minVal; }
+  document.getElementById('popMinNum').value = minVal;
+  document.getElementById('popMaxNum').value = maxVal;
+  updatePopTrack();
+  saveFilters();
+}
+
+function syncPopNumbers(which) {
+  let minVal = Math.max(1, Math.min(POP_MAX, parseInt(document.getElementById('popMinNum').value) || 1));
+  let maxVal = Math.max(1, Math.min(POP_MAX, parseInt(document.getElementById('popMaxNum').value) || POP_MAX));
+  if (which === 'min' && minVal > maxVal) maxVal = minVal;
+  if (which === 'max' && maxVal < minVal) minVal = maxVal;
+  document.getElementById('popMin').value = minVal;
+  document.getElementById('popMax').value = maxVal;
+  document.getElementById('popMinNum').value = minVal;
+  document.getElementById('popMaxNum').value = maxVal;
+  updatePopTrack();
+  saveFilters();
+}
+
+function updatePopFilter() {
+  const enabled = document.getElementById('popEnabled').checked;
+  const wrap = document.getElementById('popWrap');
+  wrap.classList.toggle('disabled', !enabled);
+  // Make sliders/inputs interactive only when enabled
+  ['popMin','popMax','popMinNum','popMaxNum'].forEach(id => {
+    document.getElementById(id).disabled = !enabled;
+  });
+  updatePopTrack();
+  saveFilters();
+}
+
+function getPopParams() {
+  const enabled = document.getElementById('popEnabled').checked;
+  if (!enabled) return null;
+  const minRank = parseInt(document.getElementById('popMin').value);
+  const maxRank = parseInt(document.getElementById('popMax').value);
+  return { minRank, maxRank };
+}
+
+// Init
+updatePopFilter();
+
+// ── Versus History ──
+function renderVersusHistory() {
+  const section = document.getElementById('versusHistorySection');
+  const container = document.getElementById('versusHistoryPlayers');
+  if (!section || !container) return;
+
+  // Check if any player has history
+  const hasAny = versusHistory.some(h => h && h.length > 0);
+  section.classList.toggle('visible', hasAny);
+  if (!hasAny) { container.innerHTML = ''; return; }
+
+  container.innerHTML = '';
+
+  versusHistory.forEach((history, i) => {
+    if (!history || history.length === 0) return;
+
+    const playerName = playerNames[i] || `Player ${i+1}`;
+
+    const block = document.createElement('div');
+    block.className = 'versus-player-history';
+    block.innerHTML = `
+      <div class="versus-player-history-header">
+        <div class="versus-player-history-name">${playerName}</div>
+        <button class="icon-btn" onclick="clearPlayerHistory(${i})">Clear</button>
+      </div>
+      <div class="history-grid" id="vhist-grid-${i}"></div>`;
+    container.appendChild(block);
+
+    const grid = block.querySelector(`#vhist-grid-${i}`);
+
+    history.forEach((entry, entryIdx) => {
+      // Show both cards if partner pair
+      [entry.card, entry.card2].forEach((card, ci) => {
+        if (!card) return;
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        const cards = [entry.card, entry.card2].filter(Boolean);
+        item.title = `${entry.card.name}${entry.card2 ? ' + ' + entry.card2.name : ''}\nClick to view`;
+        item.onclick = () => openCardLightbox(cards, entry.label, i, entryIdx);
+
+        const img = document.createElement('img');
+        const { front } = getImages(card);
+        img.src = front || ''; img.alt = card.name; img.loading = 'lazy';
+        item.appendChild(img);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'history-item-label';
+        lbl.textContent = card.name;
+        item.appendChild(lbl);
+
+        if (ci === 0 && entry.card2) {
+          const dot = document.createElement('div');
+          dot.className = 'history-pair-dot'; dot.textContent = '2';
+          item.appendChild(dot);
+        }
+        grid.appendChild(item);
+      });
+    });
+  });
+}
+
+function replayVersusEntry(playerIdx, entryIdx) {
+  const entry = versusHistory[playerIdx]?.[entryIdx];
+  if (!entry?.card) return;
+
+  // Switch to versus mode if not already there
+  if (currentMode !== 'versus') setMode('versus');
+
+  // Reset and render the player's slot
+  ['a','b'].forEach(slot => {
+    document.getElementById(`vskel${playerIdx}${slot}`)?.classList.remove('hidden');
+    document.getElementById(`vimg${playerIdx}${slot}a`)?.classList.add('loading');
+    document.getElementById(`vimg${playerIdx}${slot}b`)?.classList.add('loading');
+    document.getElementById(`vinfo${playerIdx}${slot}`)?.classList.add('loading');
+    document.getElementById(`vflip${playerIdx}${slot}`)?.classList.remove('visible');
+    document.getElementById(`vfaces${playerIdx}${slot}`)?.classList.remove('flipped');
+  });
+
+  const frameB = document.getElementById(`vframe${playerIdx}b`);
+  if (frameB) frameB.style.display = 'none';
+  const pairlbl = document.getElementById(`vpairlabel${playerIdx}`);
+  if (pairlbl) pairlbl.textContent = entry.label || '';
+
+  versusCards[playerIdx] = { card: entry.card, card2: entry.card2 };
+  renderVCardSlot(entry.card, playerIdx, 'a');
+  updateVFavBtn(playerIdx);
+
+  if (entry.card2) {
+    if (frameB) frameB.style.display = '';
+    renderVCardSlot(entry.card2, playerIdx, 'b');
+    const badge = document.getElementById(`vbadge${playerIdx}b`);
+    if (badge) { badge.textContent = entry.label || 'Partner'; badge.classList.add('visible'); }
+  }
+}
+
+function clearPlayerHistory(i) {
+  versusHistory[i] = [];
+  renderVersusHistory();
+  saveVersus();
+}
+
+function clearVersusHistory() {
+  versusHistory = versusHistory.map(() => []);
+  renderVersusHistory();
+  saveVersus();
+}
+
+// ── Reveal all overlay ──
+function openReveal() {
+  const container = document.getElementById('revealPlayers');
+  container.innerHTML = '';
+
+  const activePlayers = versusHistory.map((h, i) => ({ history: h, i })).filter(p => p.history?.length);
+
+  if (!activePlayers.length) {
+    container.innerHTML = `<div style="font-family:'Cinzel',serif;color:#5a5040;text-align:center;font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;padding:60px 24px;">Roll some commanders first!</div>`;
+    document.getElementById('revealOverlay').classList.add('visible');
+    return;
+  }
+
+  activePlayers.forEach(({ history, i }, rowIdx) => {
+    const name = playerNames[i] || `Player ${i+1}`;
+    const rollCount = history.length;
+
+    const row = document.createElement('div');
+    row.className = 'reveal-player-row';
+    row.style.animationDelay = `${rowIdx * 0.07}s`;
+
+    // ── Left: player name panel ──
+    const namePanel = document.createElement('div');
+    namePanel.className = 'reveal-name-panel';
+    namePanel.innerHTML = `
+      <div class="reveal-name-num">${i+1}</div>
+      <div class="reveal-name-text">${name}</div>
+      <div class="reveal-roll-count">${rollCount} roll${rollCount !== 1 ? 's' : ''}</div>`;
+
+    // ── Right: horizontal scrolling cards ──
+    // Show current (index 0) first, then previous rolls to the right
+    const scrollArea = document.createElement('div');
+    scrollArea.className = 'reveal-cards-scroll';
+
+    history.forEach((entry, rollIdx) => {
+      if (!entry?.card) return;
+      const isCurrent = rollIdx === 0;
+      const cards = [entry.card, entry.card2].filter(Boolean);
+
+      // Add separator between rolls
+      if (rollIdx > 0) {
+        const sep = document.createElement('div');
+        sep.className = 'reveal-roll-sep';
+        scrollArea.appendChild(sep);
+      }
+
+      const group = document.createElement('div');
+      group.className = `reveal-roll-group ${isCurrent ? 'is-current' : 'is-past'}`;
+
+      // Roll tag
+      const tag = document.createElement('div');
+      tag.className = 'reveal-roll-tag';
+      tag.textContent = isCurrent ? '★ Current' : `Roll ${rollCount - rollIdx}`;
+      group.appendChild(tag);
+
+      // Cards side by side
+      const cardsRow = document.createElement('div');
+      cardsRow.className = 'reveal-roll-cards';
+
+      cards.forEach(card => {
+        const { front } = getImages(card);
+        const cardEl = document.createElement('div');
+        cardEl.className = 'reveal-roll-card';
+        const allCards = cards; // closure
+        cardEl.innerHTML = `
+          <img src="${front||''}" alt="${card.name}" loading="lazy" title="Click to enlarge">
+          <div class="reveal-roll-card-name">${card.name}</div>`;
+        cardEl.querySelector('img').onclick = (e) => {
+          e.stopPropagation();
+          openCardLightbox(allCards, entry.label, i, rollIdx);
+        };
+        cardsRow.appendChild(cardEl);
+      });
+
+      group.appendChild(cardsRow);
+      scrollArea.appendChild(group);
+    });
+
+    row.appendChild(namePanel);
+    row.appendChild(scrollArea);
+    container.appendChild(row);
+  });
+
+  document.getElementById('revealOverlay').classList.add('visible');
+}
+
+function closeReveal() {
+  document.getElementById('revealOverlay').classList.remove('visible');
+}
+async function copyShareLink(ids, name, btnEl, originalText) {
+  if (!ids.length) return;
+  const idsStr = ids.join(',');
+  const nameEnc = encodeURIComponent(name);
+  const url = `${location.href.split('?')[0]}?cards=${idsStr}&player=${nameEnc}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (btnEl) {
+      const prev = btnEl.textContent;
+      btnEl.classList.add('copied');
+      btnEl.textContent = '✓ Copied!';
+      setTimeout(() => { btnEl.classList.remove('copied'); btnEl.textContent = originalText; }, 2000);
+    }
+  } catch(e) {
+    prompt('Copy this link:', url);
+  }
+}
+
+async function shareNormalCards() {
+  const ids = [currentCards[0]?.id, currentCards[1]?.id].filter(Boolean);
+  const btn = document.getElementById('shareBtn1');
+  await copyShareLink(ids, 'Commander', btn, '⤴');
+}
+
+async function sharePlayer(i) {
+  const entry = versusCards[i];
+  if (!entry?.card) return;
+  const ids = [entry.card.id, entry.card2?.id].filter(Boolean);
+  const name = playerNames[i] || `Player ${i+1}`;
+  const btn = document.getElementById(`vshare${i}`);
+  await copyShareLink(ids, name, btn, '⤴ Share');
+}
+
+function closeSharedOverlay() {
+  document.getElementById('sharedOverlay').classList.remove('visible');
+  // Clean the URL without reloading
+  history.replaceState({}, '', location.pathname);
+}
+
+// ── Handle shared URL on load ──
+async function checkSharedUrl() {
+  const params = new URLSearchParams(location.search);
+  const cards = params.get('cards');
+  const playerParam = params.get('player');
+  if (!cards) return;
+
+  const ids = cards.split(',').filter(Boolean);
+  if (!ids.length) return;
+
+  // Fetch each card by ID
+  const fetched = await Promise.all(ids.map(async id => {
+    const res = await fetch(`https://api.scryfall.com/cards/${id}`);
+    return res.ok ? res.json() : null;
+  }));
+
+  const valid = fetched.filter(Boolean);
+  if (!valid.length) return;
+
+  const overlay = document.getElementById('sharedOverlay');
+  const nameEl = document.getElementById('sharedPlayerName');
+  const row = document.getElementById('sharedCardsRow');
+  const sub = overlay.querySelector('.shared-modal-sub');
+
+  const playerName = playerParam ? decodeURIComponent(playerParam) : 'Your Commander';
+  nameEl.textContent = playerName;
+  sub.textContent = valid.length > 1 ? 'was assigned these commanders' : 'was assigned this commander';
+  row.innerHTML = '';
+
+  valid.forEach(card => {
+    const wrap = document.createElement('div');
+    wrap.className = 'shared-card-wrap';
+    const { front } = getImages(card);
+    const img = document.createElement('img');
+    img.src = front || ''; img.alt = card.name;
+    wrap.appendChild(img);
+    const lbl = document.createElement('div');
+    lbl.className = 'shared-card-name';
+    lbl.textContent = card.name;
+    wrap.appendChild(lbl);
+    row.appendChild(wrap);
+  });
+
+  overlay.classList.add('visible');
+}
+
+// ── Card Lightbox ──
+let lightboxFlipped = {};
+
+function openCardLightbox(cards, label, playerIdx, entryIdx) {
+  lightboxFlipped = {};
+  const body      = document.getElementById('lightboxBody');
+  const footer    = document.getElementById('lightboxFooter');
+  const playerTag = document.getElementById('lightboxPlayerTag');
+  body.innerHTML = ''; footer.innerHTML = '';
+
+  if (playerIdx !== undefined && playerIdx !== null) {
+    playerTag.textContent = playerNames[playerIdx] || `Player ${playerIdx+1}`;
+    playerTag.style.display = '';
+  } else { playerTag.style.display = 'none'; }
+
+  const validCards = cards.filter(Boolean);
+  const isPair = validCards.length > 1;
+
+  if (!isPair) {
+    // ── Single: image left, info right ──
+    const card = validCards[0];
+    const { front, back } = getImages(card);
+    const wrap = document.createElement('div'); wrap.className = 'lightbox-single';
+
+    const imgCol = document.createElement('div'); imgCol.className = 'lightbox-single-img-col';
+    const imgWrap = document.createElement('div'); imgWrap.className = 'lightbox-card-img-wrap';
+    if (back) { imgWrap.style.cursor='pointer'; imgWrap.title='Click to flip'; imgWrap.onclick=()=>flipLightboxCard('s0'); }
+    imgWrap.innerHTML = `<div class="lightbox-faces" id="lbfacess0">
+      <div class="lightbox-face front"><img src="${front||''}" alt="${card.name}"></div>
+      <div class="lightbox-face back"><img src="${back||''}" alt="${card.name} back"></div>
+    </div>`;
+    imgCol.appendChild(imgWrap);
+    if (back) { const fb=document.createElement('button'); fb.className='lightbox-flip-btn visible'; fb.innerHTML='↻ Flip'; fb.onclick=()=>flipLightboxCard('s0'); imgCol.appendChild(fb); }
+    wrap.appendChild(imgCol);
+
+    const infoCol = document.createElement('div'); infoCol.className = 'lightbox-single-info-col';
+    infoCol.appendChild(buildLightboxInfo(card));
+    wrap.appendChild(infoCol);
+    body.appendChild(wrap);
+
+  } else {
+    // ── Pair: images top, infos below ──
+    const badges = (label === 'Partner Commanders' || label === 'Friends Forever')
+      ? [label, label] : ['Commander', label||'Partner'];
+    const pairWrap = document.createElement('div'); pairWrap.className = 'lightbox-pair';
+    const imgsRow = document.createElement('div'); imgsRow.className = 'lightbox-pair-images';
+    const infoRow = document.createElement('div'); infoRow.className = 'lightbox-pair-infos';
+
+    validCards.forEach((card, ci) => {
+      const { front, back } = getImages(card);
+      const slotId = `p${ci}`;
+      const imgSlot = document.createElement('div'); imgSlot.className = 'lightbox-pair-img-slot';
+      const badge = document.createElement('div'); badge.className='lightbox-card-badge'; badge.textContent=badges[ci]||''; imgSlot.appendChild(badge);
+      const imgWrap = document.createElement('div'); imgWrap.className='lightbox-card-img-wrap';
+      if (back) { imgWrap.style.cursor='pointer'; imgWrap.onclick=()=>flipLightboxCard(slotId); }
+      imgWrap.innerHTML=`<div class="lightbox-faces" id="lbfaces${slotId}">
+        <div class="lightbox-face front"><img src="${front||''}" alt="${card.name}"></div>
+        <div class="lightbox-face back"><img src="${back||''}" alt="${card.name} back"></div>
+      </div>`;
+      imgSlot.appendChild(imgWrap);
+      if (back) { const fb=document.createElement('button'); fb.className='lightbox-flip-btn visible'; fb.innerHTML='↻ Flip'; fb.onclick=()=>flipLightboxCard(slotId); imgSlot.appendChild(fb); }
+      imgsRow.appendChild(imgSlot);
+
+      const infoBlock = buildLightboxInfo(card); infoBlock.classList.add('bordered');
+      infoRow.appendChild(infoBlock);
+    });
+    pairWrap.appendChild(imgsRow); pairWrap.appendChild(infoRow);
+    body.appendChild(pairWrap);
+  }
+
+  // Footer
+  if (playerIdx !== undefined && playerIdx !== null && entryIdx !== undefined && entryIdx !== null) {
+    const lb = document.createElement('button'); lb.className='lightbox-btn lightbox-btn-gold';
+    lb.innerHTML='⚔ Load this Roll';
+    lb.onclick=()=>{ closeCardLightbox(); replayVersusEntry(playerIdx, entryIdx); };
+    footer.appendChild(lb);
+  }
+  const cb = document.createElement('button'); cb.className='lightbox-btn lightbox-btn-close';
+  cb.textContent='✕ Close'; cb.onclick=closeCardLightbox; footer.appendChild(cb);
+
+  document.getElementById('cardLightbox').classList.add('visible');
+  document.addEventListener('keydown', lightboxEscHandler);
+}
+
+function buildLightboxInfo(card) {
+  const block = document.createElement('div'); block.className = 'lightbox-info-block';
+  const nam = document.createElement('div'); nam.className='lightbox-card-name'; nam.textContent=card.name; block.appendChild(nam);
+  const dots = document.createElement('div'); dots.className='color-dots'; buildColorDotsEl(card.color_identity, dots); block.appendChild(dots);
+  const meta = document.createElement('div'); meta.className='card-meta'; buildMetaEl(card, meta); block.appendChild(meta);
+  const div = document.createElement('div'); div.className='lightbox-divider'; block.appendChild(div);
+  const oracle = getOracle(card);
+  if (oracle) {
+    const tog=document.createElement('button'); tog.className='lightbox-oracle-toggle'; tog.textContent='Show Oracle Text ▾';
+    const oBox=document.createElement('div'); oBox.className='lightbox-oracle'; oBox.style.display='none'; oBox.textContent=oracle;
+    tog.onclick=()=>{ const o=oBox.style.display!=='none'; oBox.style.display=o?'none':'block'; tog.textContent=o?'Show Oracle Text ▾':'Hide Oracle Text ▴'; };
+    block.appendChild(tog); block.appendChild(oBox);
+  }
+  const lr=document.createElement('div'); lr.className='links-row'; buildLinksEl(card,lr); block.appendChild(lr);
+  return block;
+}
+
+function flipLightboxCard(slotId) {
+  lightboxFlipped[slotId] = !lightboxFlipped[slotId];
+  document.getElementById(`lbfaces${slotId}`)?.classList.toggle('flipped', lightboxFlipped[slotId]);
+}
+function closeCardLightbox() {
+  document.getElementById('cardLightbox').classList.remove('visible');
+  document.removeEventListener('keydown', lightboxEscHandler);
+}
+function handleLightboxBackdrop(e) { if (e.target===document.getElementById('cardLightbox')) closeCardLightbox(); }
+function lightboxEscHandler(e) { if (e.key==='Escape') { closeCardLightbox(); closeExport(); } }
+
+// ── Export ──
+function openExport() {
+  const body = document.getElementById('exportBody');
+  body.innerHTML = '';
+
+  const hasAny = versusHistory.some(h => h?.length);
+  if (!hasAny) {
+    body.innerHTML = `<div style="font-family:'Cinzel',serif;color:#5a5040;text-align:center;font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;padding:60px 24px;">Roll some commanders first!</div>`;
+    document.getElementById('exportOverlay').classList.add('visible');
+    return;
+  }
+
+  versusHistory.forEach((history, i) => {
+    if (!history?.length) return;
+    const name = playerNames[i] || `Player ${i+1}`;
+    const block = document.createElement('div'); block.className = 'export-player-block';
+
+    const nameEl = document.createElement('div'); nameEl.className = 'export-player-name';
+    nameEl.textContent = name; block.appendChild(nameEl);
+
+    const list = document.createElement('div'); list.className = 'export-roll-list';
+
+    history.forEach((entry, idx) => {
+      if (!entry?.card) return;
+      const isCurrent = idx === 0;
+      const item = document.createElement('div');
+      item.className = 'export-roll-item' + (isCurrent ? ' current' : '');
+      item.style.cursor = 'pointer';
+      item.onclick = () => { closeExport(); openCardLightbox([entry.card, entry.card2].filter(Boolean), entry.label, i, idx); };
+
+      const { front } = getImages(entry.card);
+      const img = document.createElement('img'); img.className='export-roll-img';
+      img.src=front||''; img.alt=entry.card.name; img.loading='lazy'; item.appendChild(img);
+
+      const info = document.createElement('div'); info.className='export-roll-info';
+      const nameDiv = document.createElement('div'); nameDiv.className='export-roll-name';
+      nameDiv.textContent = entry.card.name + (entry.card2 ? ` + ${entry.card2.name}` : '');
+      info.appendChild(nameDiv);
+      const sub = document.createElement('div'); sub.className='export-roll-sublabel';
+      sub.textContent = isCurrent ? '★ Current pick' : `Roll ${history.length - idx}`;
+      info.appendChild(sub); item.appendChild(info);
+
+      if (entry.label) {
+        const badge = document.createElement('div'); badge.className='export-roll-badge';
+        badge.textContent = entry.label; item.appendChild(badge);
+      }
+      list.appendChild(item);
+    });
+    block.appendChild(list);
+    body.appendChild(block);
+  });
+
+  document.getElementById('exportOverlay').classList.add('visible');
+  document.addEventListener('keydown', lightboxEscHandler);
+}
+
+function closeExport() {
+  document.getElementById('exportOverlay').classList.remove('visible');
+}
+function handleExportBackdrop(e) {
+  if (e.target === document.getElementById('exportOverlay')) closeExport();
+}
+
+async function copyExportText() {
+  const lines = [];
+  const date = new Date().toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  lines.push(`Commander Assignments — ${date}`); lines.push('='.repeat(44));
+  versusHistory.forEach((history, i) => {
+    if (!history?.length) return;
+    const name = playerNames[i] || `Player ${i+1}`;
+    lines.push(''); lines.push(name.toUpperCase()); lines.push('-'.repeat(name.length));
+    history.forEach((entry, idx) => {
+      if (!entry?.card) return;
+      const isCurrent = idx === 0;
+      const rollNum = history.length - idx;
+      const cardStr = entry.card.name + (entry.card2 ? ` + ${entry.card2.name}` : '');
+      const lbl = entry.label ? ` [${entry.label}]` : '';
+      lines.push(`${isCurrent ? '★' : ' '} Roll ${rollNum}: ${cardStr}${lbl}`);
+    });
+  });
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    const btn = document.getElementById('exportCopyBtn');
+    const prev = btn.textContent; btn.textContent = '✓ Copied!';
+    btn.style.borderColor = '#3a7a3a'; btn.style.color = '#7abf7a';
+    setTimeout(() => { btn.textContent = prev; btn.style.borderColor=''; btn.style.color=''; }, 2200);
+  } catch(e) { prompt('Copy this text:', lines.join('\n')); }
+}
+
+function printExport() {
+  const existing = document.getElementById('printTarget');
+  if (existing) existing.remove();
+  const div = document.createElement('div'); div.id = 'printTarget';
+  const date = new Date().toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  div.innerHTML = `<h2 style="font-size:1.3rem;margin-bottom:4px;font-family:Georgia,serif;">Commander Assignments</h2><p style="color:#666;font-size:0.8rem;margin-bottom:20px;font-family:Georgia,serif;">${date}</p>`;
+  versusHistory.forEach((history, i) => {
+    if (!history?.length) return;
+    const name = playerNames[i] || `Player ${i+1}`;
+    const block = document.createElement('div'); block.className = 'print-player';
+    const h = document.createElement('div'); h.className='print-player-name'; h.textContent=name; block.appendChild(h);
+    history.forEach((entry, idx) => {
+      if (!entry?.card) return;
+      const isCurrent = idx === 0;
+      const { front } = getImages(entry.card);
+      const row = document.createElement('div'); row.className='print-roll'+(isCurrent?' current':'');
+      const img = document.createElement('img'); img.className='print-roll-img'; img.src=front||''; img.alt=entry.card.name; row.appendChild(img);
+      const info = document.createElement('div');
+      const nm = document.createElement('div'); nm.className='print-roll-name';
+      nm.textContent=(isCurrent?'★ ':'')+entry.card.name+(entry.card2?` + ${entry.card2.name}`:'');
+      const lbl = document.createElement('div'); lbl.className='print-roll-label';
+      lbl.textContent = isCurrent ? 'Current Pick' : `Roll ${history.length - idx}`;
+      info.appendChild(nm); info.appendChild(lbl); row.appendChild(info); block.appendChild(row);
+    });
+    div.appendChild(block);
+  });
+  document.body.appendChild(div);
+  window.print();
+  setTimeout(() => div.remove(), 1000);
+}
+
+// 1. Restore filters
+(function restoreFilters() {
+  const f = JSON.parse(localStorage.getItem('rc_filters') || 'null');
+  if (!f) return;
+  if (f.color !== undefined) {
+    document.getElementById('colorFilter').value = f.color;
+    document.querySelectorAll('.cp-opt').forEach(btn => {
+      if (btn.dataset.value === f.color) {
+        btn.classList.add('selected');
+        const lbl = document.getElementById('colorPickerLabel');
+        const dots = btn.querySelector('.cp-dots').innerHTML;
+        const name = btn.querySelector('.cp-name').textContent;
+        lbl.innerHTML = dots ? `<span class="cp-dots">${dots}</span> ${name}` : name;
+      }
+    });
+  }
+  if (f.partner) document.getElementById('partnerFilter').value = f.partner;
+  if (f.cmc)     document.getElementById('cmcFilter').value = f.cmc;
+  if (f.set)     document.getElementById('setFilter').value = f.set;
+  if (f.popEnabled) document.getElementById('popEnabled').checked = true;
+  if (f.popMin !== undefined) { document.getElementById('popMin').value = f.popMin; document.getElementById('popMinNum').value = f.popMin; }
+  if (f.popMax !== undefined) { document.getElementById('popMax').value = f.popMax; document.getElementById('popMaxNum').value = f.popMax; }
+  updatePopFilter();
+})();
+
+// 2. Restore player count button highlight
+document.querySelectorAll('.pcount-btn').forEach((b,i) => b.classList.toggle('active', i+2 === playerCount));
+
+// 3. Render history (normal mode) if any
+if (rollHistory.length) renderHistory();
+
+// 4. Render versus history if any
+if (versusHistory.some(h => h?.length)) renderVersusHistory();
+
+// 5. Check for shared URL, then restore or roll
+checkSharedUrl().then(() => {
+  if (document.getElementById('sharedOverlay').classList.contains('visible')) return;
+
+  // Try to restore the last normal-mode card without a network call
+  const saved = JSON.parse(localStorage.getItem('rc_current') || 'null');
+  if (saved?.cards?.[0]) {
+    currentCards  = saved.cards;
+    currentLabel  = saved.label;
+    currentBadges = saved.badges || [null, null];
+    renderCard(currentCards[0], 1, currentBadges[0]);
+    if (currentCards[1]) {
+      showFrame2(true, currentLabel);
+      renderCard(currentCards[1], 2, currentBadges[1]);
+    }
+  } else {
+    rollAll();
+  }
+});
+</script>
+<!-- Reveal all overlay -->
+<div class="reveal-overlay" id="revealOverlay">
+  <div class="reveal-header">
+    <div class="reveal-title">⚔ Who Got What</div>
+    <div class="reveal-subtitle">Current pick shown large · Previous rolls shown faded to the right</div>
+  </div>
+  <div class="reveal-body" id="revealPlayers"></div>
+  <div class="reveal-footer">
+    <button class="reveal-close-btn" onclick="openExport()">📋 Export Lists</button>
+    <button class="reveal-close-btn" onclick="closeReveal()">← Back to Rolling</button>
+  </div>
+</div>
+
+<!-- Shared card overlay (shown when opening a share link) -->
+<div class="shared-overlay" id="sharedOverlay">
+  <div class="shared-modal">
+    <div class="shared-modal-title" id="sharedPlayerName">Your Commander</div>
+    <div class="shared-modal-sub">was assigned this commander</div>
+    <div class="shared-cards-row" id="sharedCardsRow"></div>
+    <button class="shared-close" onclick="closeSharedOverlay()">Roll your own ✦</button>
+  </div>
+</div>
+
+<!-- Card lightbox overlay -->
+<div class="card-lightbox-overlay" id="cardLightbox" onclick="handleLightboxBackdrop(event)">
+  <div class="card-lightbox-modal">
+    <div class="lightbox-header">
+      <span class="lightbox-player-tag" id="lightboxPlayerTag"></span>
+      <button class="lightbox-close" onclick="closeCardLightbox()">✕</button>
+    </div>
+    <div class="lightbox-body" id="lightboxBody"></div>
+    <div class="lightbox-footer" id="lightboxFooter"></div>
+  </div>
+</div>
+
+<!-- Export overlay -->
+<div class="export-overlay" id="exportOverlay" onclick="handleExportBackdrop(event)">
+  <div class="export-modal">
+    <div class="export-header">
+      <span class="export-title">⚔ Commander Lists</span>
+      <button class="lightbox-close" onclick="closeExport()">✕</button>
+    </div>
+    <div class="export-body" id="exportBody"></div>
+    <div class="export-footer">
+      <button id="exportCopyBtn" class="lightbox-btn lightbox-btn-outline" onclick="copyExportText()">📋 Copy as Text</button>
+      <button class="lightbox-btn lightbox-btn-outline" onclick="printExport()">🖨 Print / Save PDF</button>
+      <button class="lightbox-btn lightbox-btn-close" onclick="closeExport()">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
